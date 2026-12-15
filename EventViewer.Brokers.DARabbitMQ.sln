@@ -1,0 +1,60 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.7.11903.348
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BrokerLibraries", "BrokerLibraries", "{2055B441-07D3-4527-AF13-CC1B3196DF94}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library_DARabbitMQ", "Library_DARabbitMQ\Library_DARabbitMQ.csproj", "{0C857FB5-B7BA-49F4-9023-822DA78EC76E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Assemblies", "Assemblies", "{C36E667B-F226-4B1A-AE00-3819BC1AB868}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "WPF_Core", "WPF_Core", "{5C17911C-9753-4943-ABB7-011AA4EDC5A1}"
+	ProjectSection(SolutionItems) = preProject
+		Assemblies\WPF_Core\SQLiteEngine.dll = Assemblies\WPF_Core\SQLiteEngine.dll
+		Assemblies\WPF_Core\SQLiteEngine.xml = Assemblies\WPF_Core\SQLiteEngine.xml
+		Assemblies\WPF_Core\WPF_Core.DbBrowser.dll = Assemblies\WPF_Core\WPF_Core.DbBrowser.dll
+		Assemblies\WPF_Core\WPF_Core.DbBrowser.xml = Assemblies\WPF_Core\WPF_Core.DbBrowser.xml
+		Assemblies\WPF_Core\WPF_Core.dll = Assemblies\WPF_Core\WPF_Core.dll
+		Assemblies\WPF_Core\WPF_Core.xml = Assemblies\WPF_Core\WPF_Core.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DARabbitMQ", "DARabbitMQ", "{DED388D0-D8DE-4A71-862C-5DD0628F1F22}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EventViewer.Views.DARabbitMQ", "EventViewer.Views.DARabbitMQ\EventViewer.Views.DARabbitMQ.csproj", "{70C514BD-0ED5-4490-B14E-03BD6839503D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DARabbitMQ.Common", "DARabbitMQ.Common\DARabbitMQ.Common.csproj", "{20C25C44-CB4C-4C08-88BB-4133D3D52A59}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0C857FB5-B7BA-49F4-9023-822DA78EC76E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C857FB5-B7BA-49F4-9023-822DA78EC76E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C857FB5-B7BA-49F4-9023-822DA78EC76E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C857FB5-B7BA-49F4-9023-822DA78EC76E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{70C514BD-0ED5-4490-B14E-03BD6839503D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{70C514BD-0ED5-4490-B14E-03BD6839503D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{70C514BD-0ED5-4490-B14E-03BD6839503D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{70C514BD-0ED5-4490-B14E-03BD6839503D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{20C25C44-CB4C-4C08-88BB-4133D3D52A59}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{20C25C44-CB4C-4C08-88BB-4133D3D52A59}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{20C25C44-CB4C-4C08-88BB-4133D3D52A59}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{20C25C44-CB4C-4C08-88BB-4133D3D52A59}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{0C857FB5-B7BA-49F4-9023-822DA78EC76E} = {DED388D0-D8DE-4A71-862C-5DD0628F1F22}
+		{5C17911C-9753-4943-ABB7-011AA4EDC5A1} = {C36E667B-F226-4B1A-AE00-3819BC1AB868}
+		{DED388D0-D8DE-4A71-862C-5DD0628F1F22} = {2055B441-07D3-4527-AF13-CC1B3196DF94}
+		{70C514BD-0ED5-4490-B14E-03BD6839503D} = {DED388D0-D8DE-4A71-862C-5DD0628F1F22}
+		{20C25C44-CB4C-4C08-88BB-4133D3D52A59} = {DED388D0-D8DE-4A71-862C-5DD0628F1F22}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {38DD2FB0-A4B8-4D8E-BD54-4F0BDA8BD955}
+	EndGlobalSection
+EndGlobal

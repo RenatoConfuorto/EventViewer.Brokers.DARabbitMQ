@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Reference to EventViewer.Library (same mechanism as EventViewer.Contract.props).
-  Only the projects that really use Library import it (in Template: EventViewer.Views.Template).
+  Only the projects that really use Library import it (in DARabbitMQ: EventViewer.Views.DARabbitMQ).
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
