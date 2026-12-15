@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>SQLiteEngine</name>
+    </assembly>
+    <members>
+        <member name="T:SQLiteEngine.Helpers.SQLiteHelper">
+             <summary>
+             Helper class for managing the SQLite database connection and initialization. 
+            This class provides methods to initialize the database connection, check for the existence of the database file, 
+            create necessary tables if the file is newly created, and execute SQL scripts from specified URIs. 
+            It also provides a method to obtain an instance of the parameters class used for query parameterization.
+             </summary>
+        </member>
+        <member name="P:SQLiteEngine.Helpers.SQLiteHelper.Proxy">
+            <summary>
+            SQLiteProxy instance
+            </summary>
+        </member>
+        <member name="P:SQLiteEngine.Helpers.SQLiteHelper.ApplicationFolderDataPath">
+            <summary>
+            Path to the folder where the application data file is stored
+            </summary>
+        </member>
+        <member name="P:SQLiteEngine.Helpers.SQLiteHelper.ApplicationDataFilePath">
+            <summary>
+            Path to the application data file (SQLite database file)
+            </summary>
+        </member>
+        <member name="P:SQLiteEngine.Helpers.SQLiteHelper.CreateTablesScriptURI">
+            <summary>
+            URI of the SQL script used to create the necessary tables in the database. This script is executed when the database file is created for the first time.
+            </summary>
+        </member>
+        <member name="M:SQLiteEngine.Helpers.SQLiteHelper.InitializeProxy(System.String,System.String,System.String)">
+            <summary>
+            Initializes the SQLiteProxy and checks for the existence of the database file. If the file does not exist, it creates the file and executes the SQL script to create the necessary tables.
+            </summary>
+            <param name="_applicationFolderDataPath"></param>
+            <param name="_applicationDataFilePath"></param>
+            <param name="_createTablesScriptURI"></param>
+        </member>
+        <member name="M:SQLiteEngine.Helpers.SQLiteHelper.GetParameterInstance">
+            <summary>
+            Gets an instance of the implementation of the IParametersBase interface used for query parameterization.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:SQLiteEngine.Helpers.SQLiteHelper.CloseConnection">
+            <summary>
+            Closes the DbConnection
+            </summary>
+        </member>
+        <member name="M:SQLiteEngine.Helpers.SQLiteHelper.ExecuteScriptURI(System.String)">
+            <summary>
+            Executes the SQL script located at the specified URI using the SQLiteProxy instance. 
+            The script is read from the URI and then executed against the database connection managed by the SQLiteProxy.
+            </summary>
+            <param name="uri"></param>
+        </member>
+        <member name="T:SQLiteEngine.Proxy.SQLiteProxy">
+            <summary>
+            Implementation of the ProxyCore class for SQLite database interactions.
+            </summary>
+        </member>
+        <member name="M:SQLiteEngine.Proxy.SQLiteProxy.#ctor(System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="_connectionString"></param>
+        </member>
+        <member name="M:SQLiteEngine.Proxy.SQLiteProxy.CreateConnection(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:SQLiteEngine.Proxy.SQLiteProxy.GetParameters">
+            <summary>
+            Gets an instance of the implementation of the IParametersBase interface used for query parameterization.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:SQLiteEngine.Proxy.SQLiteProxy.AddQueryParametersValue(System.Data.IDataParameterCollection,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Adds the parameter values from the IParametersBase instance to the command parameters collection. 
+            This method is called during query execution to populate the parameters of the SQL command with the values provided in the IParametersBase instance.
+            </summary>
+            <param name="_commandParameters"></param>
+            <param name="_parametersValues"></param>
+        </member>
+    </members>
+</doc>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reference to EventViewer.Library (same mechanism as EventViewer.Contract.props).
+  Only the projects that really use Library import it (in Template: EventViewer.Views.Template).
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <EventViewerDepsDir>$(MSBuildThisFileDirectory)Assemblies\EventViewer\</EventViewerDepsDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EventViewerMasterRoot)' != ''">
+    <ProjectReference Include="$(EventViewerMasterRoot)EventViewer.App\EventViewer.Library\EventViewer.Library.csproj">
+      <Project>{1531424B-8C6E-4AF6-8B33-48F19290B735}</Project>
+      <Name>EventViewer.Library</Name>
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(EventViewerMasterRoot)' == ''">
+    <Reference Include="EventViewer.Library">
+      <HintPath>$(EventViewerDepsDir)EventViewer.Library.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

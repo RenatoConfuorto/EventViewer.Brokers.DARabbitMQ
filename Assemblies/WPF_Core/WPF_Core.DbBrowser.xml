@@ -1,0 +1,515 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>WPF_Core.DbBrowser</name>
+    </assembly>
+    <members>
+        <member name="T:WPF_Core.DbBrowser.Attributes.ColumnAttribute">
+            <summary>
+            Defines the query column to which a property is mapped.
+            </summary>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.Attributes.ColumnAttribute.Name">
+            <summary>
+            Column Name
+            </summary>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Attributes.ColumnAttribute.#ctor(System.String)">
+            <summary>
+            Initialize a new instance of the ColumnAttribute
+            </summary>
+            <param name="columnName">Name of the column</param>
+        </member>
+        <member name="T:WPF_Core.DbBrowser.Exceptions.StatementException">
+            <summary>
+            Exeption class for errors related to the ProxyCore class and its implementations. 
+            This exception is thrown when an error occurs during the execution of a query
+            </summary>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Exceptions.StatementException.#ctor(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Contructor of the StatementException class
+            </summary>
+            <param name="statement"></param>
+            <param name="parameters"></param>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Exceptions.StatementException.#ctor(System.String,System.Exception,System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Contructor of the StatementException class
+            </summary>
+            <param name="message"></param>
+            <param name="innerException"></param>
+            <param name="statement"></param>
+            <param name="parameters"></param>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.Exceptions.StatementException.Statement">
+            <summary>
+            The statement that caused the exception
+            </summary>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.Exceptions.StatementException.Parameters">
+            <summary>
+            Gets the collection of parameters used to configure the current instance.
+            </summary>
+            <remarks>Use this property to access or inspect the parameters that influence the behavior of
+            the instance. The returned object provides access to all relevant configuration values.</remarks>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.Exceptions.StatementException.ParametersString">
+            <summary>
+            Gets a string representation of the parameters associated with this instance
+            </summary>
+        </member>
+        <member name="T:WPF_Core.DbBrowser.Interfaces.IDataMerger">
+            <summary>
+            Defines methods for mapping data between database sources and objects using property-to-column mapping
+            attributes.
+            </summary>
+            <remarks>The <see cref="T:WPF_Core.DbBrowser.Interfaces.IDataMerger"/> interface provides functionality to populate objects from
+            database query results and to fill query parameters from object properties. Mapping between object properties
+            and database columns is determined by the <c>ColumnAttribute</c> applied to the properties of the target
+            type.</remarks>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IDataMerger.FillObject``1(System.Data.DataTable)">
+            <summary>
+            Fills an object of type T with the data read from Db using the <see cref="T:System.Data.DataTable"/> and the mapping defined by the <see cref="T:WPF_Core.DbBrowser.Attributes.ColumnAttribute"/> on the properties of T
+            </summary>
+            <typeparam name="T"></typeparam>
+            <param name="dataTable"></param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IDataMerger.FillObjectList``1(System.Data.DataTable)">
+            <summary>
+            Fills a List of objects of type T with the data read from Db using the <see cref="T:System.Data.DataTable"/> and the mapping defined by the <see cref="T:WPF_Core.DbBrowser.Attributes.ColumnAttribute"/> on the properties of T
+            </summary>
+            <typeparam name="T"></typeparam>
+            <param name="dataTable"></param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IDataMerger.FillParameters``1(``0,System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Fills the parameters of a query with the values of the properties of an object of type T using the mapping defined by the <see cref="T:WPF_Core.DbBrowser.Attributes.ColumnAttribute"/> on the properties of T
+            </summary>
+            <typeparam name="T"></typeparam>
+            <param name="obj"></param>
+            <param name="statement"></param>
+            <param name="parameters"></param>
+        </member>
+        <member name="T:WPF_Core.DbBrowser.Interfaces.IParametersBase">
+            <summary>
+            Base interface of the parameters class used by <interface cref="T:WPF_Core.DbBrowser.Interfaces.IProxyBase"/>
+            </summary>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.Interfaces.IParametersBase.Item(System.String)">
+            <summary>
+            Indexer to access a parameter given its key
+            </summary>
+            <param name="key">Key of the parameter</param>
+            <returns>Value of the parameter</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IParametersBase.Add(System.String,System.Object)">
+            <summary>
+            Add a parameter to the buffer
+            </summary>
+            <param name="key">Parameter key</param>
+            <param name="value">Parameter value</param>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IParametersBase.GetParametersKeys">
+            <summary>
+            Get the keys of all parameters in buffer
+            </summary>
+            <returns>List of keys</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IParametersBase.Count">
+            <summary>
+            Gives the number of elements in buffer
+            </summary>
+            <returns>Number of elements in buffer</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IParametersBase.RemoveAt(System.Int32)">
+            <summary>
+            Remove an element from current buffer at a specific position
+            </summary>
+            <param name="index">Posizion of the element to remove</param>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IParametersBase.Remove(System.String)">
+            <summary>
+            Remove an element from current buffer given its key
+            </summary>
+            <param name="key">Key of the element to remove</param>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IParametersBase.Clear">
+            <summary>
+            Remove all elements from the buffer
+            </summary>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.Interfaces.IParametersBase.ParametersString">
+            <summary>
+            String representation of the parameters in buffer
+            </summary>
+        </member>
+        <member name="T:WPF_Core.DbBrowser.Interfaces.IProxyBase">
+            <summary>
+            Base interface for Db proxy elements
+            </summary>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.OpenConnection">
+            <summary>
+            Opens the connection with Db
+            </summary>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.CloseConnection">
+            <summary>
+            Closes the connection with Db
+            </summary>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.GetNextIntValue(System.String,System.String,System.String)">
+            <summary>
+            Get the next integer value from a given table and column
+            </summary>
+            <param name="TableName">Table name</param>
+            <param name="FieldName">Column name</param>
+            <param name="whereCondition">Search condition</param>
+            <returns>next int value, 1 if no elements are present in table</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.CheckIntValue(System.String,System.String,System.Int32,System.String)">
+            <summary>
+            Get the next integer value from a given table and column
+            </summary>
+            <param name="TableName">Table name</param>
+            <param name="FieldName">Column name</param>
+            <param name="IntValue">Value to search</param>
+            <param name="whereCondition">Search condition</param>
+            <returns>true if the value is present in column, otherwise false</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.GetTransaction">
+            <summary>
+            returns a new DB transaction
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.GetParameters">
+            <summary>
+            Gets an instance of the Parameters class
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.Execute(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Executes a statement with parameters
+            </summary>
+            <param name="Statement">Statement to execute</param>
+            <param name="parameters">Statement parameters</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.Execute(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase,System.Data.IDbTransaction)">
+            <summary>
+            Executes a statement with parameters within a given transaction
+            </summary>
+            <param name="Statement">Statement to execute</param>
+            <param name="parameters">Statement parameters</param>
+            <param name="transaction">Statement transaction</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.Execute(System.String,System.String,System.Object)">
+            <summary>
+            Executes a statement with one parameter
+            </summary>
+            <param name="Statement">Statement to exeucte</param>
+            <param name="parameterName">Parameter name</param>
+            <param name="parameterValue">Parameter value</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.Execute(System.String,System.String,System.Object,System.Data.IDbTransaction)">
+            <summary>
+            Executes a statement with one parameter within a given transaction
+            </summary>
+            <param name="Statement">Statement to execute</param>
+            <param name="parameterName">Parameter name</param>
+            <param name="parameterValue">Parameter value</param>
+            <param name="transaction">Statement transaction</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.Execute(System.String)">
+            <summary>
+            Executes a single statement
+            </summary>
+            <param name="Statement">Statement to execute</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.Execute(System.String,System.Data.IDbTransaction)">
+            <summary>
+            Executes a single statement within a given transaction
+            </summary>
+            <param name="Statement">Statement to execute</param>
+            <param name="transaction">Statement transaction</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.GetDataTable(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Reads data from Db
+            </summary>
+            <param name="Statement">Select statement</param>
+            <param name="parameters">Statement parameters</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.GetDataTable(System.String,System.String,System.Object)">
+            <summary>
+            Reads data from Db
+            </summary>
+            <param name="statement">Select statement</param>
+            <param name="parameterName">Parameter name</param>
+            <param name="parameterValue">Parameter value</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.GetDataTable(System.String)">
+            <summary>
+            Reads data from Db
+            </summary>
+            <param name="Statement">Select statement</param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToInt(System.Object,System.Int32)">
+            <summary>
+            Converts an object into a System.Int32 type
+            </summary>
+            <param name="value">Object to convert</param>
+            <param name="defaultValue">Default value</param>
+            <returns>Conversion result, default value if value is null</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToNullableInt(System.Object)">
+            <summary>
+            Converts an object into a nullable System.Int32 type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToLong(System.Object,System.Int64)">
+            <summary>
+            Converts an object into a System.Int64 type
+            </summary>
+            <param name="value">Object to convert</param>
+            <param name="defaultValue">Default value</param>
+            <returns>Conversion result, default value if value is null</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToNullableLong(System.Object)">
+            <summary>
+            Converts an object into a nullable System.Int64 type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToFloat(System.Object,System.Single)">
+            <summary>
+            Converts an object into a System.Single type
+            </summary>
+            <param name="value">Object to convert</param>
+            <param name="defaultValue">Default value</param>
+            <returns>Conversion result, default value if value is null</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToNullableFloat(System.Object)">
+            <summary>
+            Converts an object into a nullable System.Singletype
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToDouble(System.Object,System.Double)">
+            <summary>
+            Converts an object into a System.Double type
+            </summary>
+            <param name="value">Object to convert</param>
+            <param name="defaultValue">Default value</param>
+            <returns>Conversion result, default value if value is null</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToNullableDouble(System.Object)">
+            <summary>
+            Converts an object into a nullable System.Decimaltype
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToString(System.Object)">
+            <summary>
+            Converts an object into a System.String type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToBoolean(System.Object)">
+            <summary>
+            Converts an object into a System.Boolean type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToNullableBoolean(System.Object)">
+            <summary>
+            Converts an object into a nullable System.Boolean type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToDateTime(System.Object)">
+            <summary>
+            Converts an object into a System.DateTime type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToNullableDateTime(System.Object)">
+            <summary>
+            Converts an object into a nullable System.DateTimetype
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.Interfaces.IProxyBase.ConvertToBytes(System.Object)">
+            <summary>
+            Converts an object into a System.Byte[] type
+            </summary>
+            <param name="value">Object to convert</param>
+            <returns>Conversion result</returns>
+        </member>
+        <member name="T:WPF_Core.DbBrowser.ProxyCore">
+            <summary>
+            Base implementation of a Db proxy class
+            </summary>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.ProxyCore.ConnectionString">
+            <summary>
+            Connection string with Db
+            </summary>
+        </member>
+        <member name="P:WPF_Core.DbBrowser.ProxyCore.Connection">
+            <summary>
+            Connection instance with Db
+            </summary>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.#ctor(System.String)">
+            <summary>
+            Creates a new instance of the class
+            </summary>
+            <param name="connectionString">Connection string</param>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.CreateConnection(System.String)">
+            <summary>
+            Creates the connection to Db for the proxy
+            </summary>
+            <param name="connectionString"></param>
+            <returns></returns>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.OpenConnection">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.CloseConnection">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.GetNextIntValue(System.String,System.String,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.CheckIntValue(System.String,System.String,System.Int32,System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.GetTransaction">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.GetParameters">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.Execute(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.Execute(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase,System.Data.IDbTransaction)">
+            <inheritdoc/>
+            <remarks>
+            The method doesn't execute the commit of the transaction. The commit and dispose of the transaction must be handled by the caller.
+            </remarks>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.Execute(System.String,System.String,System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.Execute(System.String,System.String,System.Object,System.Data.IDbTransaction)">
+            <inheritdoc/>
+            <remarks>
+            The method doesn't execute the commit of the transaction. The commit and dispose of the transaction must be handled by the caller.
+            </remarks>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.Execute(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.Execute(System.String,System.Data.IDbTransaction)">
+            <inheritdoc/>
+            <remarks>
+            The method doesn't execute the commit of the transaction. The commit and dispose of the transaction must be handled by the caller.
+            </remarks>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.GetDataTable(System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.GetDataTable(System.String,System.String,System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.GetDataTable(System.String)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToInt(System.Object,System.Int32)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToNullableInt(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToLong(System.Object,System.Int64)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToNullableLong(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToFloat(System.Object,System.Single)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToNullableFloat(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToDouble(System.Object,System.Double)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToNullableDouble(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToString(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToBoolean(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToNullableBoolean(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToDateTime(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToNullableDateTime(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.ConvertToBytes(System.Object)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.AddQueryParametersValue(System.Data.IDataParameterCollection,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <summary>
+            Define the logics to add the parameters value to the System.Data.IDbCommand parameters collection according to the Db type used
+            </summary>
+            <param name="_commandParameters">Command parameters</param>
+            <param name="_parametersValues">Parameters given by the user</param>
+            <remarks>When the method is called a check for null reference and element present in collection has already been performed for <paramref name="_parametersValues"/> argument</remarks>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.FillObject``1(System.Data.DataTable)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.FillObjectList``1(System.Data.DataTable)">
+            <inheritdoc/>
+        </member>
+        <member name="M:WPF_Core.DbBrowser.ProxyCore.FillParameters``1(``0,System.String,WPF_Core.DbBrowser.Interfaces.IParametersBase)">
+            <inheritdoc/>
+        </member>
+    </members>
+</doc>

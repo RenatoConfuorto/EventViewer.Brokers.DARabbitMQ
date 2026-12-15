@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{CB9625B7-652C-4C24-96AB-94C566E4E94B}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>EventViewer.Views.Template</RootNamespace>
+    <AssemblyName>EventViewer.Views.Template</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <!-- Folder the application scans for this broker (Debug builds use Brokers_Debug). -->
+    <BrokerDeployDir>$([System.Environment]::GetFolderPath(SpecialFolder.MyDocuments))\EventViewer\Brokers_Debug\Template\</BrokerDeployDir>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SQLiteEngine, Version=2.1.3.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\Assemblies\WPF_Core\SQLiteEngine.dll</HintPath>
+    </Reference>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="WPF_Core">
+      <HintPath>..\Assemblies\WPF_Core\WPF_Core.dll</HintPath>
+    </Reference>
+    <Reference Include="WPF_Core.DbBrowser, Version=2.1.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\Assemblies\WPF_Core\WPF_Core.DbBrowser.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="TemplateDbManager.cs" />
+    <Compile Include="Decoders\DecoderBase.cs" />
+    <Compile Include="Decoders\TemplateDecoder.cs" />
+    <Compile Include="Entities\TemplateMessageConfiguration.cs" />
+    <Compile Include="Helpers\MessagesConfigurationLoader.cs" />
+    <Compile Include="ModuleDependencies.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ViewModels\LoadMessagesViewModel.cs" />
+    <Compile Include="ViewModels\MessagesConfigurationViewModel.cs" />
+    <Compile Include="ViewsMvvm\LoadMessagesView.xaml.cs">
+      <DependentUpon>LoadMessagesView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ViewsMvvm\MessagesConfigurationView.xaml.cs">
+      <DependentUpon>MessagesConfigurationView.xaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="ViewsMvvm\LoadMessagesView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="ViewsMvvm\MessagesConfigurationView.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Template.Common\Template.Common.csproj">
+      <Project>{677435D9-DDEB-4199-8A59-25130B446065}</Project>
+      <Name>Template.Common</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="..\EventViewer.Contract.props" />
+  <Import Project="..\EventViewer.Library.props" />
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <!-- Debug builds deploy the output into the brokers folder of the application. -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <PostBuildEvent>if not exist "$(BrokerDeployDir)" mkdir "$(BrokerDeployDir)"
+copy "$(TargetDir)$(ProjectName).dll" "$(BrokerDeployDir)" /y
+copy "$(TargetDir)$(ProjectName).pdb" "$(BrokerDeployDir)" /y</PostBuildEvent>
+  </PropertyGroup>
+</Project>

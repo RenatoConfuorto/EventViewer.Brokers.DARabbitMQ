@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reference to EventViewer.Contract:
+  - inside EventViewer.Master (EventViewerMasterRoot is defined by the Master Directory.Build.props): ProjectReference
+  - standalone repository: imported DLL from Assemblies\EventViewer\ (exported by Master\Tools\Export-Dependencies.ps1)
+  Import it from the csproj of the projects that need Contract, in place of the old ProjectReference.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <EventViewerDepsDir>$(MSBuildThisFileDirectory)Assemblies\EventViewer\</EventViewerDepsDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EventViewerMasterRoot)' != ''">
+    <ProjectReference Include="$(EventViewerMasterRoot)EventViewer.App\EventViewer.Contract\EventViewer.Contract.csproj">
+      <Project>{3E2946CC-BE9B-4ED5-94DC-FD1160401FA7}</Project>
+      <Name>EventViewer.Contract</Name>
+      <Private>False</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(EventViewerMasterRoot)' == ''">
+    <Reference Include="EventViewer.Contract">
+      <HintPath>$(EventViewerDepsDir)EventViewer.Contract.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
