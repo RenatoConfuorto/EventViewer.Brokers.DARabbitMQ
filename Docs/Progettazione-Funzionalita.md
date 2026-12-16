@@ -83,7 +83,9 @@ modo per non salvarla in chiaro (punto aperto P8).
 ### 4.2 Identità del client
 
 `ServiceName` = `EventViewer-<PID>` (≤ 20 caratteri, solo ASCII, **niente `.`**: finisce nella routing key/`SourceId`).
-`DiscardMyOwnMessages = true` (i messaggi inviati dal Manual Writer non devono tornare nel buffer; vedi punto aperto P5).
+`DiscardMyOwnMessages = false`: EventViewer deve vedere anche i messaggi che invia (es. dal Manual Writer). I messaggi
+ripubblicati dalla simulazione non richiedono filtri nel broker: li gestisce già l'applicazione, che inoltra i messaggi
+ricevuti solo quando è in ascolto (e la simulazione è possibile solo ad ascolto fermo).
 
 ### 4.3 Ricezione: un solo binding
 
@@ -215,8 +217,9 @@ Sono codici evento i `#define` numerici con prefisso `L2L2_`, `L2L1_`, `L1L2_` (
   `MESSAGES_<area>` ha il `Type` come chiave, quindi si genera **un tipo C# per evento**, con il nome del `#define` e i
   campi della struct. I nomi restano univoci e il Manual Writer mostra gli eventi, non le struct.
 - **Stesso codice per due eventi**: 2121 (`L2L2_OFFLINE_SETUP_FLAT_REQ` e `L2L2_OFFLINE_SETUP_REQ_TM`, struct diverse)
-  e 5555 (due trend buffer, senza struct). L'associazione può quindi dare più tipi per un codice: si sceglie quello con dimensione uguale al
-  payload; se nessuno o più di uno, `RawMessage`. Il conflitto compare nel report.
+  e 5555 (due trend buffer, senza struct). È un'incongruenza: viene segnalata nella popup di assegnazione eventi (§6.7),
+  la stessa in cui si personalizzano gli eventi, e **impedisce di proseguire** con la generazione dell'assembly finché
+  l'utente non la risolve.
 
 ### 6.5 Flusso di importazione
 
@@ -269,9 +272,18 @@ obbligatori: senza codice il messaggio non è riconoscibile) oppure **ignorarla*
 struct usate come campo di altre struct non sono proposte come eventi, ma vengono generate quando servono. Una struct
 ignorata ma annidata in un evento importato resta generata come tipo interno.
 
-Servono filtro testuale e filtro per stato/origine (i campioni hanno circa 100 codici e 150 struct). La conferma è
-bloccata se due eventi importati hanno lo stesso nome o se un evento manuale non ha un codice; i codici doppi sono solo
-segnalati (§6.4).
+Servono filtro testuale e filtro per stato/origine (i campioni hanno circa 100 codici e 150 struct).
+
+**Incongruenze.** Sono mostrate nella stessa popup, sulle righe interessate, con la spiegazione; finché ne resta una la
+conferma è disabilitata e l'assembly non viene generato:
+
+- due eventi importati con lo stesso codice (es. due struct diverse per lo stesso codice evento);
+- due eventi importati con lo stesso nome;
+- un evento manuale senza codice o senza nome.
+
+Un codice doppio si risolve disattivando «Importa» su uno degli eventi, correggendo il codice di un evento manuale, oppure
+correggendo i sorgenti e ripetendo l'importazione. La stessa struct usata da eventi con codici diversi non è
+un'incongruenza.
 
 **Nomi.** Il nome evento è modificabile per tutti gli eventi. In `MESSAGES_<area>` (e quindi in `MessageName`) va il
 **nome scelto dall'utente**; se non lo ha modificato, quello del `#define`. Il **nome del tipo C#** resta invece il nome del
@@ -318,8 +330,7 @@ e più linee: relazione area ↔ dominio da fissare (punto aperto P1). Proposta:
   `:`), `Group` (da `Host`, P3 deciso), `SourceId` e `PlcId` — questi ultimi non sono conservati da `MessageHeader`. Proposta v1:
   re-invio con `Group` della registrazione (o `EVNSERVER` se vuoto), `SourceId = ServiceName`, `PlcId = ""`.
 - Serializzazione inversa (struct → byte) con lo stesso layout della ricezione (`Marshal.StructureToPtr`).
-- `DiscardMyOwnMessages` deve **restare attivo** anche nella simulazione, salvo scelta contraria (P5): ritrasmettere ai
-  consumatori reali è lo scopo della simulazione, ritornare nel buffer di EventViewer no.
+- `DiscardMyOwnMessages` resta `false` (§4.2): il ritorno dei messaggi simulati è già gestito dall'applicazione.
 - Nessun `ISimulationMessagesLoader`, nessun decoder di file: `LoadMessagesView`, `LoadMessagesViewModel` e `Decoders\`
   vengono rimossi dal views module (vedi §8).
 
@@ -386,13 +397,13 @@ DARabbitMQ.Common                   costanti, modello dell'analisi e delle perso
 | P2 | ~~Messaggi senza definizione e watchdog~~ **deciso** | `RawMessage` per definizione assente o deserializzazione fallita; opzione futura nella form di connessione per scartarli |
 | P3 | Dove conservare `Group` (e altri campi header IMW7) dato che `MessageHeader` non li ha | **Deciso**: `Host` = Group, `IpAdd` vuoto. L'header IMW7 non ha host né IP del mittente (il mittente è solo `SourceId`, che va in `Source`), quindi `Host` non perde dati reali; la colonna mostrerà `EVNSERVER`/`EVNCLIENT`. Estendere `MessageHeader` romperebbe le registrazioni `BinaryFormatter`. Da documentare nell'help del broker |
 | P4 | Limite coda `x-max-length`/`x-expires` | configurabile, default più alto di 5000 |
-| P5 | `DiscardMyOwnMessages` per Manual Writer e simulazione | attivo |
+| P5 | `DiscardMyOwnMessages` per Manual Writer e simulazione | **Deciso**: `false`; i messaggi simulati li gestisce l'applicazione |
 | P6 | `AutoListen` | no, come DAMS (da rivalutare: la coda si crea alla connessione) |
 | P7 | `Connect` con broker irraggiungibile | **Deciso**: timeout breve, poi `false` (§4.4) |
 | P8 | Salvataggio password di connessione | verificare cosa offre il Contract |
 | P9 | Sicurezza della simulazione su broker reale | conferma + indicazione del target (a carico dell'app) |
 | P10 | Fonte del legame codice ↔ struct | **risolto** sui campioni: commento del `#define`, poi nome (§6.3) |
-| P11 | Allineamento delle struct (nessun `#pragma pack`) | **Deciso**: `Pack` configurabile e **legato all'area** (può cambiare tra progetti), default 8 |
+| P11 | Allineamento delle struct (nessun `#pragma pack`) | **Deciso**: `Pack` configurabile durante la creazione delle definizioni e **legato all'area** (può cambiare tra progetti), default 8 |
 | P12 | Collisioni di versioni delle dipendenze NuGet con l'app (§3) | da verificare **per primo** in sviluppo |
 | P13 | Prova di interoperabilità: routing key, dimensioni, `Pack` | durante lo sviluppo sono disponibili un RabbitMQ e un'applicazione Danieli che invia messaggi: verifiche in corso d'opera |
 | P14 | `ALPHA`, `SHORTSTRING`, `LONGSTRING`, `DATEINT` (header non forniti) | **Deciso**: il parser segnala la mancanza; l'utente seleziona il `.h` con le definizioni o le inserisce a mano (§6.6) |
