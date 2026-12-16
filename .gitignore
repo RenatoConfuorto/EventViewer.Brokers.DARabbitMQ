@@ -361,7 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-/.claude
-/CLAUDE.md
-/docs
+/.claude/orchestration
+/.claude/settings.local.json
 /design-system/eventviewer
