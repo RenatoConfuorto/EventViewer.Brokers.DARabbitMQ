@@ -16,15 +16,18 @@ namespace Library_DARabbitMQ
     /// </summary>
     /// <remarks>
     /// String format (persisted by the application in the address list):
-    /// <c>host[:port];Domain=&lt;domain&gt;;User=&lt;user&gt;;Password=&lt;password&gt;;VHost=&lt;vhost&gt;;Exchange=&lt;exchange&gt;</c>.
+    /// <c>host[:port];Domain=&lt;domain&gt;;VHost=&lt;vhost&gt;;Exchange=&lt;exchange&gt;</c>.
     /// Keys are case-insensitive and optional; a missing key keeps its default. Values cannot contain ';'.
-    /// A plain <c>host</c> or <c>host:port</c> is accepted too.
+    /// A plain <c>host</c> or <c>host:port</c> is accepted too. The legacy keys <c>User</c> and <c>Password</c> are
+    /// ignored: the RabbitMQ credentials are constants for now (DA applications use the default; user decision, to be
+    /// revisited), see <see cref="DARabbitMQCnst.DEFAULT_USER"/>.
     /// </remarks>
     public class DARabbitMQConnectionInfo : ConnectionInfoBase
     {
         private const char SEPARATOR = ';';
         private const char ASSIGN = '=';
         private const string KEY_DOMAIN = "Domain";
+        // Legacy keys, ignored when read
         private const string KEY_USER = "User";
         private const string KEY_PASSWORD = "Password";
         private const string KEY_VHOST = "VHost";
@@ -40,12 +43,6 @@ namespace Library_DARabbitMQ
 
         [ConnectionField("Domain", "Domain of the Danieli middleware: first segment of the routing keys (e.g. FPL2_HYCMLGRT). Required")]
         public string Domain { get; set; }
-
-        [ConnectionField("User name", "RabbitMQ user (default guest)")]
-        public string UserName { get; set; }
-
-        [ConnectionField("Password", "RabbitMQ password (default guest)")]
-        public string Password { get; set; }
 
         [ConnectionField("Virtual host", "RabbitMQ virtual host (default /)")]
         public string VirtualHost { get; set; }
@@ -85,8 +82,6 @@ namespace Library_DARabbitMQ
         /// <summary>
         /// Serializes the connection info.
         /// </summary>
-        // ATT-001: pending user decision on how the password is stored. For now the password is NOT written (it would
-        // end up in clear text in the address list): FromString restores the default one.
         public override string ToString()
         {
             List<string> parts = new List<string>()
@@ -95,7 +90,6 @@ namespace Library_DARabbitMQ
             };
             if (!String.IsNullOrEmpty(Domain))
                 parts.Add(KEY_DOMAIN + ASSIGN + Domain);
-            AddIfNotDefault(parts, KEY_USER, UserName, DARabbitMQCnst.DEFAULT_USER);
             AddIfNotDefault(parts, KEY_VHOST, VirtualHost, DARabbitMQCnst.DEFAULT_VHOST);
             AddIfNotDefault(parts, KEY_EXCHANGE, ExchangeName, DARabbitMQCnst.DEFAULT_EXCHANGE);
             return String.Join(SEPARATOR.ToString(), parts);
@@ -106,8 +100,6 @@ namespace Library_DARabbitMQ
             Address = null;
             Port = DARabbitMQCnst.DEFAULT_PORT;
             Domain = null;
-            UserName = DARabbitMQCnst.DEFAULT_USER;
-            Password = DARabbitMQCnst.DEFAULT_PASSWORD;
             VirtualHost = DARabbitMQCnst.DEFAULT_VHOST;
             ExchangeName = DARabbitMQCnst.DEFAULT_EXCHANGE;
         }
@@ -133,10 +125,10 @@ namespace Library_DARabbitMQ
         {
             if (Is(key, KEY_DOMAIN))
                 Domain = value;
-            else if (Is(key, KEY_USER))
-                UserName = value;
-            else if (Is(key, KEY_PASSWORD))
-                Password = value;
+            else if (Is(key, KEY_USER) || Is(key, KEY_PASSWORD))
+            {
+                // Legacy keys: the credentials are constants (user decision)
+            }
             else if (Is(key, KEY_VHOST))
                 VirtualHost = value;
             else if (Is(key, KEY_EXCHANGE))

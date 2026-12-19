@@ -27,7 +27,8 @@ namespace DARabbitMQ.Common.Constants
         public const string DEFAULT_VHOST = "/";
 
         /// <summary>
-        /// RabbitMQ user name.
+        /// RabbitMQ user name. The credentials are constants for now: DA applications use the RabbitMQ default
+        /// (user decision, to be revisited).
         /// </summary>
         public const string DEFAULT_USER = "guest";
 
@@ -61,13 +62,11 @@ namespace DARabbitMQ.Common.Constants
         /// <summary>
         /// Maximum number of messages kept in the receive queue (<c>x-max-length</c>).
         /// </summary>
-        // ATT-001: pending user decision (configurable limit, P4). Fixed constant for now, no ConnectionInfo field.
         public const int DEFAULT_QUEUE_MAX_LENGTH = 50000;
 
         /// <summary>
         /// Time after which the server deletes an unused receive queue (<c>x-expires</c>, milliseconds).
         /// </summary>
-        // ATT-001: pending user decision together with DEFAULT_QUEUE_MAX_LENGTH.
         public const int DEFAULT_QUEUE_EXPIRES_MS = 30000;
 
         /// <summary>

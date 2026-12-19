@@ -34,7 +34,10 @@ namespace Library_DARabbitMQ
 
         private readonly Func<IMiddlewareTransport> _transportFactory;
         private readonly MessageBufferFactory _bufferFactory;
+        private readonly OutgoingMessageFactory _outgoingFactory;
         private readonly object _sync = new object();
+        // Serializes the publishing
+        private readonly object _sendSync = new object();
 
         private IMiddlewareTransport _transport;
         private DefinitionCatalog _catalog = DefinitionCatalog.Empty;
@@ -69,7 +72,9 @@ namespace Library_DARabbitMQ
         internal DARabbitMQBrokerService(Func<IMiddlewareTransport> transportFactory)
         {
             _transportFactory = transportFactory ?? throw new ArgumentNullException(nameof(transportFactory));
-            _bufferFactory = new MessageBufferFactory(new PayloadCodec());
+            PayloadCodec codec = new PayloadCodec();
+            _bufferFactory = new MessageBufferFactory(codec);
+            _outgoingFactory = new OutgoingMessageFactory(codec);
         }
 
         /// <summary>
@@ -145,8 +150,9 @@ namespace Library_DARabbitMQ
                 Host = info.Address.Trim(),
                 Port = info.Port > 0 ? info.Port : DARabbitMQCnst.DEFAULT_PORT,
                 Domain = info.Domain.Trim(),
-                UserName = String.IsNullOrEmpty(info.UserName) ? DARabbitMQCnst.DEFAULT_USER : info.UserName,
-                Password = info.Password ?? String.Empty,
+                // Credentials are constants for now: DA applications use the RabbitMQ default (user decision, to be revisited)
+                UserName = DARabbitMQCnst.DEFAULT_USER,
+                Password = DARabbitMQCnst.DEFAULT_PASSWORD,
                 VirtualHost = String.IsNullOrEmpty(info.VirtualHost) ? DARabbitMQCnst.DEFAULT_VHOST : info.VirtualHost,
                 ExchangeName = String.IsNullOrEmpty(info.ExchangeName) ? DARabbitMQCnst.DEFAULT_EXCHANGE : info.ExchangeName,
                 ServiceName = ServiceNameBuilder.Build(),
@@ -200,25 +206,74 @@ namespace Library_DARabbitMQ
         private bool IsCurrent(object sender)
             => sender != null && ReferenceEquals(sender, Volatile.Read(ref _transport));
 
+        #region Send (design document §7)
         /// <summary>
-        /// Sends a message.
+        /// Sends a message (Manual Writer of the legacy application): same path as <see cref="Send(MessageBuffer)"/>.
+        /// Never throws: the errors are logged.
         /// </summary>
-        /// <param name="message">The message object (one of the types of the definitions).</param>
-        /// <param name="messageId">The message name, as shown in the application.</param>
+        /// <param name="message">The message object (one of the types of the definitions, or a <see cref="RawMessage"/>).</param>
+        /// <param name="messageId">The message name, as shown in the application (<c>&lt;Code&gt;:&lt;Name&gt;</c>), optional.</param>
         public void Send(object message, object messageId = null)
         {
-            // TASK-008: publish through OutgoingMessageFactory and the transport. Not implemented yet.
-            Logger_Manager.LogWarn($"DARabbitMQ: sending is not implemented yet, message <{messageId ?? message?.GetType().Name}> not sent");
+            Send(new MessageBuffer()
+            {
+                Header = new MessageHeader() { MessageName = messageId as string },
+                Message = message
+            });
         }
 
         /// <summary>
-        /// Sends a buffered message (simulation).
+        /// Sends a buffered message (Manual Writer, simulation, recordings). Code from the definitions (type) or from
+        /// the message name, group from the host (<see cref="DARabbitMQCnst.DEFAULT_GROUP"/> when empty).
+        /// Never throws: the errors are logged.
         /// </summary>
         public void Send(MessageBuffer message)
         {
-            // TASK-008: re-publish with OutgoingMessageFactory (code from MessageName, group from Host). Not implemented yet.
-            Logger_Manager.LogWarn($"DARabbitMQ: sending is not implemented yet, message <{message?.Header?.MessageName}> not sent");
+            string name = message?.Header?.MessageName ?? message?.Message?.GetType().Name;
+            try
+            {
+                IMiddlewareTransport transport = Volatile.Read(ref _transport);
+                if (!IsConnected || transport == null)
+                {
+                    Logger_Manager.LogWarn($"DARabbitMQ: not connected, message <{name}> not sent");
+                    return;
+                }
+
+                OutgoingMessage outgoing = _outgoingFactory.Create(message, Catalog);
+                if (outgoing == null)
+                    return;
+
+                SendOutcome outcome;
+                lock (_sendSync)
+                {
+                    outcome = transport.Publish(outgoing);
+                }
+                LogSendOutcome(outcome, name, outgoing);
+            }
+            catch (Exception ex)
+            {
+                Logger_Manager.LogError($"DARabbitMQ: message <{name}> not sent: {ex.GetType().Name}: {ex.Message}");
+                Logger_Manager.LogException(ex);
+            }
         }
+
+        private static void LogSendOutcome(SendOutcome outcome, string name, OutgoingMessage outgoing)
+        {
+            string text = $"DARabbitMQ: message <{name}> (code <{outgoing.Code}>, group <{outgoing.Group}>, {outgoing.Payload?.Length ?? 0} bytes)";
+            switch (outcome)
+            {
+                case SendOutcome.Sent:
+                    Logger_Manager.LogDebug(text + " sent");
+                    break;
+                case SendOutcome.Queued:
+                    Logger_Manager.LogInfo(text + " queued: sent when the connection is restored");
+                    break;
+                default:
+                    Logger_Manager.LogWarn(text + $" not sent ({outcome})");
+                    break;
+            }
+        }
+        #endregion
 
         /// <summary>
         /// Received message: runs on the exclusive scheduler of the transport and never throws.
