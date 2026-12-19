@@ -1,0 +1,239 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>DA.Contract</name>
+    </assembly>
+    <members>
+        <member name="T:DA.Contract.Actions.AbortAction">
+            <summary>
+            Implements IAction interface to exit the current thread for applications with code 18000
+            </summary>
+            <seealso cref="T:DA.Contract.IAction" />
+        </member>
+        <member name="M:DA.Contract.Actions.AbortAction.Do(System.String)">
+            <summary>
+            Exits the application with code 18000
+            </summary>
+        </member>
+        <member name="T:DA.Contract.Actions.DebugAction">
+            <summary>
+            Implements IAction interface to start the debugger, if present on machine
+            </summary>
+            <seealso cref="T:DA.Contract.IAction" />
+        </member>
+        <member name="M:DA.Contract.Actions.DebugAction.Do(System.String)">
+            <summary>
+            Starts the debugger
+            </summary>
+        </member>
+        <member name="T:DA.Contract.Actions.ExceptionAction">
+            <summary>
+            Implements IAction interface to raise an exception
+            </summary>
+            <seealso cref="T:DA.Contract.IAction" />
+        </member>
+        <member name="M:DA.Contract.Actions.ExceptionAction.Do(System.String)">
+            <summary>
+            Raises an exception
+            </summary>
+            <exception cref="T:System.Exception"></exception>
+        </member>
+        <member name="T:DA.Contract.Actions.SkipAction">
+            <summary>
+            Implements IAction interface to do nothing
+            </summary>
+            <seealso cref="T:DA.Contract.IAction" />
+        </member>
+        <member name="M:DA.Contract.Actions.SkipAction.Do(System.String)">
+            <summary>
+            Does nothing and returns.
+            </summary>
+        </member>
+        <member name="T:DA.Contract.Functions">
+            <summary>
+            All public functions present in DAContract class. Used to enable or disable a specific function 
+            when initialization is not been performed
+            </summary>
+        </member>
+        <member name="T:DA.Contract.DAContract">
+            <summary>
+            Static class to write assertion in source code. 
+            Use the static Init function to enable the library and to configure the action to be done and the notification target/s.
+            Use Assert, Requires, Ensures, Invariant functions to assert the code contracts in your classes
+            </summary>
+        </member>
+        <member name="M:DA.Contract.DAContract.AddNotification(DA.Contract.INotificationTarget)">
+            <summary>
+            Adds the specified notification targets to the list of available targets. It does not activate it.
+            </summary>
+            <param name="notificationTarget">The notification target to be added.</param>
+            <exception cref="T:System.ArgumentException">The notification type {notificationTarget.NotificationName} has been already added - notificationTarget</exception>
+        </member>
+        <member name="M:DA.Contract.DAContract.RemoveNotification(System.String)">
+            <summary>
+            Removes the specified target notification from the list of available notifications. It does not deactivate it.
+            </summary>
+            <param name="notificationName">The notification target name to be removed.</param>
+            <returns>
+            True if the notification has been removed from the list, else false
+            </returns>
+        </member>
+        <member name="M:DA.Contract.DAContract.Init(System.String,DA.Contract.IAction,DA.Contract.INotificationTarget[])">
+            <summary>
+            Call this function to activate or to reinitialize the library. 
+            It sets to active the specified concatenated notification names, 
+            it sets the specified action as the action that will be executed when a condition fails and 
+            it saves the specified notification as the available notification targets.
+            </summary>
+            <param name="activeNotificationTargets">Comma separated string of notification names to define the active ones. Case insensitive and names correspond to INotificationTarget.Name.</param>
+            <param name="action">The IAction object representing the action to be done when a condition fails.</param>
+            <param name="notificationTargets">Array of available notification targets. The activeNotificationTargets will be used.</param>
+            <returns>False if initialization went wrong.</returns>
+        </member>
+        <member name="M:DA.Contract.DAContract.Assert(System.Boolean,System.String,System.String,System.String,System.Int32)">
+            <summary>
+            Checks for an expression; if the caller assembly is in release mode, the expression will not be evaluated; in debug mode 
+            if the expression is false, the specified message will be notified to targets and the active action will be run.
+            </summary>
+            <param name="expression">The conditional expression to test.</param>
+            <param name="errorMsg">A message to display if the expression is not met. If no value is given, the default message will be used.</param>
+            <param name="memberName">The name of the caller class member; not to be used.</param>
+            <param name="sourceFilePath">The source file path of caller class; not to be used.</param>
+            <param name="sourceLineNumber">The source line number of caller class; not to be used.</param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.Contract.DAContract.Ensures(System.Boolean,System.String,System.String,System.String,System.Int32)">
+            <summary>
+            Specifies a postcondition contract for a provided exit condition; 
+            if the expression is false, the specified message will be notified to targets and the active action will be run.
+            </summary>
+            <param name="expression">The conditional expression to test.</param>
+            <param name="errorMsg">A message to display if the expression is not met. If no value is given, the default message will be used.</param>
+            <param name="memberName">The name of the caller class member; not to be used.</param>
+            <param name="sourceFilePath">The source file path of caller class; not to be used.</param>
+            <param name="sourceLineNumber">The source line number of caller class; not to be used.</param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.Contract.DAContract.Requires(System.Boolean,System.String,System.String,System.String,System.Int32)">
+            <summary>
+            Specifies a precondition contract for the enclosing method or property; 
+            if the expression is false, the specified message will be notified to targets and the active action will be run.
+            </summary>
+            <param name="expression">The conditional expression to test.</param>
+            <param name="errorMsg">A message to display if the expression is not met. If no value is given, the default message will be used.</param>
+            <param name="memberName">The name of the caller class member; not to be used.</param>
+            <param name="sourceFilePath">The source file path of caller class; not to be used.</param>
+            <param name="sourceLineNumber">The source line number of caller class; not to be used.</param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.Contract.DAContract.Invariant(System.Boolean,System.String,System.String,System.String,System.Int32)">
+            <summary>
+            Specifies an invariant contract for the enclosing method or property; 
+            if the expression is false, the specified message will be notified to targets and the active action will be run.
+            </summary>
+            <param name="expression">The conditional expression to test.</param>
+            <param name="errorMsg">A message to display if the expression is not met. If no value is given, the default message will be used.</param>
+            <param name="memberName">The name of the caller class member; not to be used.</param>
+            <param name="sourceFilePath">The source file path of caller class; not to be used.</param>
+            <param name="sourceLineNumber">The source line number of caller class; not to be used.</param>
+            <returns></returns>
+        </member>
+        <member name="T:DA.Contract.Exceptions.DAContractException">
+            <summary>
+            DACotnract exception raised when the assert expression is false
+            </summary>
+        </member>
+        <member name="M:DA.Contract.Exceptions.DAContractException.#ctor">
+            <summary>
+            Initializes a new instance of the DAContractException class.
+            </summary>
+        </member>
+        <member name="M:DA.Contract.Exceptions.DAContractException.#ctor(System.String)">
+            <summary>
+                Initializes a new instance of the DAContractException class with a specified error
+            </summary>
+            <param name="message"></param>
+        </member>
+        <member name="M:DA.Contract.Exceptions.DAContractException.#ctor(System.String,System.Exception)">
+            <summary>
+            Initializes a new instance of the DAContractException class with a specified error
+               message and a reference to the inner exception that is the cause of this exception.
+            </summary>
+            <param name="message"></param>
+            <param name="innerException"></param>
+        </member>
+        <member name="T:DA.Contract.Exceptions.DAContractRequiresException">
+            <summary>
+            DACotnract exception raised by DA.Contract.Requires function
+            </summary>
+        </member>
+        <member name="M:DA.Contract.Exceptions.DAContractRequiresException.#ctor">
+            <summary>
+            Initializes a new instance of the DAContractRequiresException class.
+            </summary>
+        </member>
+        <member name="M:DA.Contract.Exceptions.DAContractRequiresException.#ctor(System.String)">
+            <summary>
+                Initializes a new instance of the DAContractRequiresException class with a specified error
+            </summary>
+            <param name="message"></param>
+        </member>
+        <member name="M:DA.Contract.Exceptions.DAContractRequiresException.#ctor(System.String,System.Exception)">
+            <summary>
+            Initializes a new instance of the DAContractRequiresException class with a specified error
+               message and a reference to the inner exception that is the cause of this exception.
+            </summary>
+            <param name="message"></param>
+            <param name="innerException"></param>
+        </member>
+        <member name="T:DA.Contract.IAction">
+            <summary> 
+            Contract definition interface for the action to be done when an assertion fails
+            </summary>
+        </member>
+        <member name="M:DA.Contract.IAction.Do(System.String)">
+            <summary>
+            The action.
+            </summary>
+        </member>
+        <member name="T:DA.Contract.INotificationTarget">
+            <summary>
+            Contract definition interface for reporting the error message of an assertion on an output target
+            </summary>
+        </member>
+        <member name="M:DA.Contract.INotificationTarget.Notify(System.String)">
+            <summary>
+            Notifies the error message of an assertion.
+            </summary>
+            <param name="message">The message.</param>
+        </member>
+        <member name="P:DA.Contract.INotificationTarget.Name">
+            <summary>
+            Gets or sets the notification target name.
+            </summary>
+            <value>
+            The name of the notification.
+            </value>
+        </member>
+        <member name="T:DA.Contract.NotificationTargets.ConsoleNotificationTarget">
+            <summary>
+            Implements INotificationTarget interface to write on the console output
+            </summary>
+            <seealso cref="T:DA.Contract.INotificationTarget" />
+        </member>
+        <member name="P:DA.Contract.NotificationTargets.ConsoleNotificationTarget.Name">
+            <summary>
+            Gets or sets the name to identify the notification.
+            </summary>
+            <value>
+            The name of the notification 'Console'
+            </value>
+        </member>
+        <member name="M:DA.Contract.NotificationTargets.ConsoleNotificationTarget.Notify(System.String)">
+            <summary>
+            Notifies the assertion failure message on Console.
+            </summary>
+            <param name="message">The message.</param>
+        </member>
+    </members>
+</doc>

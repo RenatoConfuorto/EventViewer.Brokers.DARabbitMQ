@@ -33,8 +33,35 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
-    <!-- TODO: references of the transport client (for example <Reference Include="MyClient"> with a HintPath in
-         ..\Assemblies\Brokers\DARabbitMQ\) and, for each managed one, a [BrokerDependency] in Properties\AssemblyInfo.cs. -->
+    <!-- DA.CI client (DA.MW.Broker 1.7.2, .NET Standard 2.0). Every managed assembly deployed with the broker is
+         declared as [BrokerDependency] in Properties\AssemblyInfo.cs. -->
+    <Reference Include="DA.Contract">
+      <HintPath>..\Assemblies\Brokers\DARabbitMQ\DA.Contract.dll</HintPath>
+    </Reference>
+    <Reference Include="DA.MW.Broker">
+      <HintPath>..\Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.dll</HintPath>
+    </Reference>
+    <Reference Include="DA.MW.Broker.Common">
+      <HintPath>..\Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Common.dll</HintPath>
+    </Reference>
+    <Reference Include="DA.MW.Broker.Rabbit">
+      <HintPath>..\Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.dll</HintPath>
+    </Reference>
+    <Reference Include="RabbitMQ.Client">
+      <HintPath>..\Assemblies\Brokers\DARabbitMQ\RabbitMQ.Client.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\packages\Newtonsoft.Json.12.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="NLog">
+      <HintPath>..\packages\NLog.4.7.2\lib\net45\NLog.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Threading.Tasks.Dataflow">
+      <HintPath>..\packages\System.Threading.Tasks.Dataflow.4.11.1\lib\net461\System.Threading.Tasks.Dataflow.dll</HintPath>
+    </Reference>
+    <Reference Include="netstandard" />
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Configuration" />
     <Reference Include="PresentationFramework" />
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -51,6 +78,17 @@
     <Compile Include="DARabbitMQConnectionInfo.cs" />
     <Compile Include="DARabbitMQMessageDefinitionsUpdater.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Transport\DARabbitMQTransport.cs" />
+    <Compile Include="Transport\LoggerManagerTarget.cs" />
+    <Compile Include="Transport\TransportLoggerFactory.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
+    <!-- MEF plug-in loaded by DA.MW.Broker from its own folder: nobody references it, so it is copied explicitly. -->
+    <None Include="..\Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.Helper.dll">
+      <Link>DA.MW.Broker.Rabbit.Helper.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DARabbitMQ.Common\DARabbitMQ.Common.csproj">
@@ -66,4 +104,11 @@
 copy "$(TargetDir)$(ProjectName).dll" "$(BrokerDeployDir)" /y
 copy "$(TargetDir)$(ProjectName).pdb" "$(BrokerDeployDir)" /y</PostBuildEvent>
   </PropertyGroup>
+  <!-- Debug builds also deploy the transport dependencies (the [BrokerDependency] list of AssemblyInfo.cs). -->
+  <ItemGroup>
+    <BrokerTransportDependency Include="DA.Contract;DA.MW.Broker.Common;DA.MW.Broker;DA.MW.Broker.Rabbit;DA.MW.Broker.Rabbit.Helper;RabbitMQ.Client;NLog;Newtonsoft.Json;System.Threading.Tasks.Dataflow" />
+  </ItemGroup>
+  <Target Name="DeployBrokerTransportDependencies" AfterTargets="Build" Condition=" '$(Configuration)' == 'Debug' ">
+    <Copy SourceFiles="@(BrokerTransportDependency->'$(TargetDir)%(Identity).dll')" DestinationFolder="$(BrokerDeployDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>
