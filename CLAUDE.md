@@ -52,6 +52,20 @@ normally cloned next to this repository. Names map as follows:
   yet a submodule of the Master.
 - Close the running `EventViewer*.exe` instances before building.
 
+## Host application for testing
+
+The broker is only loaded by EventViewer, which lives in the sibling repository `EventViewer.Master` (same parent folder
+as this repository). Do not copy the application into this repository.
+
+- Debug build: `<parent>\EventViewer.Master\EventViewer.App\ModulesAssemblies\Debug\EventViewer.exe`. Resolve `<parent>`
+  from the **main checkout** (`git rev-parse --git-common-dir`), because task worktrees live elsewhere.
+- If it is missing or stale, build `EventViewer.Master\EventViewer.Master.sln` (Debug) with MSBuild. Do not edit the
+  Master or its submodules: report problems to the user.
+- The application finds the broker in `Documents\EventViewer\Brokers_Debug\DARabbitMQ\` (see Build above).
+- The application stores its data in `Documents\EventViewer\` (shared with the user's real data): create a dedicated test
+  area for DARabbitMQ and do not modify other areas.
+- Only one EventViewer instance should run while building; close the ones you started.
+
 ## Working agreement
 
 - The user commits: do not commit or push unless asked. Exception: when the user invokes the `development-orchestrator`
