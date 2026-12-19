@@ -59,30 +59,14 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DARabbitMQDbManager.cs" />
-    <Compile Include="Decoders\DecoderBase.cs" />
-    <Compile Include="Decoders\DARabbitMQDecoder.cs" />
-    <Compile Include="Entities\DARabbitMQMessageConfiguration.cs" />
-    <Compile Include="Helpers\MessagesConfigurationLoader.cs" />
     <Compile Include="ModuleDependencies.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="ViewModels\LoadMessagesViewModel.cs" />
-    <Compile Include="ViewModels\MessagesConfigurationViewModel.cs" />
-    <Compile Include="ViewsMvvm\LoadMessagesView.xaml.cs">
-      <DependentUpon>LoadMessagesView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="ViewsMvvm\MessagesConfigurationView.xaml.cs">
-      <DependentUpon>MessagesConfigurationView.xaml</DependentUpon>
-    </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Page Include="ViewsMvvm\LoadMessagesView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="ViewsMvvm\MessagesConfigurationView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
+    <Folder Include="Entities\" />
+    <Folder Include="Helpers\" />
+    <Folder Include="ViewModels\" />
+    <Folder Include="ViewsMvvm\" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DARabbitMQ.Common\DARabbitMQ.Common.csproj">
