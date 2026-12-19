@@ -91,6 +91,9 @@
     <Compile Include="Definitions\Import\ImportSession.cs" />
     <Compile Include="Definitions\Import\MissingDefinitionsAction.cs" />
     <Compile Include="Definitions\Import\MissingDefinitionsResult.cs" />
+    <Compile Include="Definitions\Import\MissingDefinitionsPolicy.cs" />
+    <Compile Include="Definitions\Import\PackProposal.cs" />
+    <Compile Include="Definitions\Import\PackProposalBuilder.cs" />
   </ItemGroup>
   <!-- Sources of the Merge folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Merge">
@@ -100,6 +103,7 @@
     <Compile Include="Definitions\Merge\EventTypeNaming.cs" />
     <Compile Include="Definitions\Merge\GenerationPlanBuilder.cs" />
     <Compile Include="Definitions\Merge\InconsistencyDetector.cs" />
+    <Compile Include="Definitions\Merge\OrphanReassigner.cs" />
     <Compile Include="Definitions\Merge\SnapshotBuilder.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

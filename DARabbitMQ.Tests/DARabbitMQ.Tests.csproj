@@ -86,6 +86,10 @@
   </ItemGroup>
   <ItemGroup Label="Merge">
     <Compile Include="Merge\EventAssignmentMergerTests.cs" />
+    <Compile Include="Merge\OrphanReassignerTests.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Import">
+    <Compile Include="Import\PackProposalBuilderTests.cs" />
   </ItemGroup>
   <ItemGroup Label="Protocol">
     <Compile Include="Protocol\BrokerServiceTests.cs" />
