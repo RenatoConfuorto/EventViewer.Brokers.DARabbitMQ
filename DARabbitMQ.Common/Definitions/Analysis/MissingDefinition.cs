@@ -41,5 +41,11 @@ namespace DARabbitMQ.Common.Definitions.Analysis
         /// True when it does not prevent any generation.
         /// </summary>
         public bool IsInformational { get; set; }
+
+        /// <summary>
+        /// Additional explanation of the row, if any (e.g. for a duplicate struct: where the kept definition is and
+        /// whether the definitions are identical or different).
+        /// </summary>
+        public string Details { get; set; }
     }
 }

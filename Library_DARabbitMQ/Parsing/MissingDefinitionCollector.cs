@@ -27,7 +27,7 @@ namespace Library_DARabbitMQ.Parsing
         /// Records a use of a missing element and returns its key.
         /// </summary>
         public string Add(MissingDefinitionKind kind, string name, string file, int line, string structName,
-            bool isInformational = false)
+            bool isInformational = false, string details = null)
         {
             string key = KeyOf(kind, name);
             MissingDefinition item;
@@ -40,7 +40,8 @@ namespace Library_DARabbitMQ.Parsing
                     File = file,
                     Line = line,
                     StructName = structName,
-                    IsInformational = isInformational
+                    IsInformational = isInformational,
+                    Details = details
                 };
                 _byKey.Add(key, item);
                 Items.Add(item);
@@ -51,6 +52,15 @@ namespace Library_DARabbitMQ.Parsing
             }
 
             return key;
+        }
+
+        /// <summary>
+        /// Returns the row with the given key, or null.
+        /// </summary>
+        public MissingDefinition Find(string key)
+        {
+            MissingDefinition item;
+            return _byKey.TryGetValue(key, out item) ? item : null;
         }
 
         /// <summary>
