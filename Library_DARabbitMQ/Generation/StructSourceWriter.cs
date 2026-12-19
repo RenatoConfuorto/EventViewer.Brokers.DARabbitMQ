@@ -46,10 +46,11 @@ namespace Library_DARabbitMQ.Generation
                 if (!CSharpTypeMapper.TryMap(field, nested, out mapping, out problem))
                     throw new InvalidOperationException("Struct '" + definition.Name + "': " + problem);
 
-                if (mapping.StringCount > 0)
+                if (mapping.SplitCount > 0)
                 {
-                    // ATT-003: a char array of more than one dimension becomes NAME_0 ... NAME_{n-1}.
-                    for (int i = 0; i < mapping.StringCount; i++)
+                    // ATT-003, as DAMS: an array of more than one dimension becomes NAME_0 ... NAME_{n-1}, one member
+                    // per row of the last dimension, in row-major order (memory layout unchanged).
+                    for (int i = 0; i < mapping.SplitCount; i++)
                     {
                         string cName = field.Name + "_" + i.ToString(CultureInfo.InvariantCulture);
                         WriteMember(sb, inner, body, cName, field.Comment, mapping, used, ref first);
