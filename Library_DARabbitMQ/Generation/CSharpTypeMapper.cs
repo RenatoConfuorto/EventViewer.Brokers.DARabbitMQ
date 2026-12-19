@@ -11,9 +11,12 @@ namespace Library_DARabbitMQ.Generation
     /// <item>scalars: the C# type of the same size; bool → <c>bool</c> with <c>MarshalAs(U1)</c>; char → <c>char</c>
     /// (one byte with <c>CharSet.Ansi</c>, as in DAMS); nested struct → the generated struct type;</item>
     /// <item>char[N] → <c>string</c>, <c>ByValTStr</c>, <c>SizeConst = N</c>;</item>
-    /// <item>char[A]...[N] → A·... string properties of N chars each (ATT-003, as DAMS);</item>
-    /// <item>other arrays → <c>T[]</c>, <c>ByValArray</c>, <c>SizeConst</c> = product of the dimensions
-    /// (multi-dimensional arrays are flattened); bool arrays → <c>byte[]</c> (as DAMS).</item>
+    /// <item>other arrays → <c>T[]</c>, <c>ByValArray</c>, <c>SizeConst</c> = last dimension; bool arrays →
+    /// <c>byte[]</c> (as DAMS);</item>
+    /// <item>arrays of more than one dimension (ATT-003, as DAMS StructGen.AddFieldsToStruct): T[A]...[N] is split
+    /// into A·... consecutive members of the 1-D type of T[N] (a string for char), see
+    /// <see cref="FieldMapping.SplitCount"/>. DAMS only has two dimensions and no struct arrays: the same rule is
+    /// applied to every dimension count and element type.</item>
     /// </list>
     /// </summary>
     internal static class CSharpTypeMapper
@@ -47,15 +50,16 @@ namespace Library_DARabbitMQ.Generation
                 }
             }
             bool isArray = field.Dimensions.Count > 0;
+            int length = isArray ? field.Dimensions[field.Dimensions.Count - 1] : 0;
+            int splitCount = field.Dimensions.Count > 1 ? (int)(count / length) : 0;
 
             if (field.Kind == FieldPrimitiveKind.Char && isArray)
             {
-                int length = field.Dimensions[field.Dimensions.Count - 1];
                 mapping = new FieldMapping
                 {
                     TypeName = "string",
                     MarshalAsArguments = UnmanagedType + "ByValTStr, SizeConst = " + Format(length),
-                    StringCount = field.Dimensions.Count > 1 ? (int)(count / length) : 0
+                    SplitCount = splitCount
                 };
                 return true;
             }
@@ -85,7 +89,8 @@ namespace Library_DARabbitMQ.Generation
                 mapping = new FieldMapping
                 {
                     TypeName = scalar + "[]",
-                    MarshalAsArguments = UnmanagedType + "ByValArray, SizeConst = " + Format((int)count)
+                    MarshalAsArguments = UnmanagedType + "ByValArray, SizeConst = " + Format(length),
+                    SplitCount = splitCount
                 };
             }
             else

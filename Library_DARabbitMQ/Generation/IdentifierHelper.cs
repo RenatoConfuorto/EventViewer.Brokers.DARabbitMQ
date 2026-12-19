@@ -25,14 +25,14 @@ namespace Library_DARabbitMQ.Generation
         /// <summary>
         /// Property name of a C field.
         /// <para>
-        /// ATT-003 follow-up: the C name is kept unchanged when it starts with an upper-case letter. When it starts
+        /// ATT-003 (confirmed by the user): the C name is kept unchanged when it starts with an upper-case letter. When it starts
         /// with a lower-case letter only the first letter is upper-cased (<c>diameter</c> → <c>Diameter</c>), because
         /// the backing field lowerFirst(PropertyName) would otherwise have the same name as the property. When it does
         /// not start with a letter (<c>_x</c>) it gets the <see cref="NonLetterPrefix"/> (<c>F_x</c>), for the same
-        /// reason. This is the only place of the rule, pending the user's final decision.
+        /// reason. This is the only place of the rule.
         /// </para>
         /// </summary>
-        public static string ToPropertyName(string cName) // ATT-003 follow-up
+        public static string ToPropertyName(string cName)
         {
             string name = Sanitize(cName);
             char first = name[0];

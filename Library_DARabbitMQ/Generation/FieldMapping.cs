@@ -16,9 +16,10 @@ namespace Library_DARabbitMQ.Generation
         public string MarshalAsArguments { get; set; }
 
         /// <summary>
-        /// Number of string properties a multi-dimensional char array is split into (ATT-003): 0 when the field is
-        /// generated as one property.
+        /// Number of members a multi-dimensional array is split into (ATT-003, as DAMS): the product of all the
+        /// dimensions but the last one; each member holds one row of the last dimension. 0 when the field is generated
+        /// as one member.
         /// </summary>
-        public int StringCount { get; set; }
+        public int SplitCount { get; set; }
     }
 }
