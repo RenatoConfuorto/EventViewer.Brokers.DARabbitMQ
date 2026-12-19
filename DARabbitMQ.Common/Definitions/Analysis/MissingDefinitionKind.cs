@@ -8,6 +8,11 @@ namespace DARabbitMQ.Common.Definitions.Analysis
         IncludedFile,
         Type,
         Constant,
-        CommentStruct
+        CommentStruct,
+
+        /// <summary>
+        /// A struct defined more than once: the first definition is kept (ATT-002 decision: every case is reported).
+        /// </summary>
+        DuplicateStruct
     }
 }

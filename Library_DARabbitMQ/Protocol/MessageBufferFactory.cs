@@ -4,6 +4,7 @@ using EventViewer.Contract.Models;
 using Library_DARabbitMQ.Transport;
 
 using System;
+using System.Collections.Concurrent;
 
 namespace Library_DARabbitMQ.Protocol
 {
@@ -14,6 +15,9 @@ namespace Library_DARabbitMQ.Protocol
     internal sealed class MessageBufferFactory
     {
         private readonly PayloadCodec _codec;
+
+        // (code, reason) pairs whose decoding failure was already reported at Warn level (once per session)
+        private readonly ConcurrentDictionary<string, bool> _failureReported = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
 
         public MessageBufferFactory(PayloadCodec codec)
         {
@@ -42,7 +46,7 @@ namespace Library_DARabbitMQ.Protocol
                     }
                     else
                     {
-                        Logger_Manager.LogWarn($"Message <{code}> not decoded as {messageType.Name}: {result.Error}");
+                        ReportDecodeFailure(code, messageType, result);
                         message = new RawMessage(code, group, eventName, result.Failure, payload);
                     }
                 }
@@ -79,6 +83,19 @@ namespace Library_DARabbitMQ.Protocol
                 },
                 Message = message
             };
+        }
+
+        /// <summary>
+        /// Same policy as the length check of <see cref="PayloadCodec"/>: Warn the first time for each (code, reason)
+        /// in the session, then Debug, so a flow of undecodable messages does not flood the log.
+        /// </summary>
+        private void ReportDecodeFailure(string code, Type messageType, DecodeResult result)
+        {
+            string text = $"Message <{code}> not decoded as {messageType.Name}: {result.Error}";
+            if (_failureReported.TryAdd(code + "|" + result.Failure, true))
+                Logger_Manager.LogWarn(text + " (further failures of this code and reason are logged at debug level)");
+            else
+                Logger_Manager.LogDebug(text);
         }
 
         private static string FormatTimeStamp(double oaDate)

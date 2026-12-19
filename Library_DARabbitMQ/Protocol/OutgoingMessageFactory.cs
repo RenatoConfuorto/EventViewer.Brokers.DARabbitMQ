@@ -59,8 +59,8 @@ namespace Library_DARabbitMQ.Protocol
         /// <summary>
         /// Code of a decoded message: the map type → code of the catalog, otherwise the code prefix of the message name.
         /// </summary>
-        // ATT-004 (Q2): pending user decision on which source wins when both exist and differ (e.g. a recording made
-        // with older definitions). Current behaviour: the catalog map wins and a warning is logged.
+        // User decision (ATT-004): when both exist and differ (e.g. a recording made with older definitions), the
+        // catalog map wins and a warning is logged.
         private static string ResolveCode(Type messageType, string messageName, DefinitionCatalog catalog)
         {
             bool fromCatalog = catalog.TryGetCode(messageType, out string catalogCode);
@@ -85,9 +85,8 @@ namespace Library_DARabbitMQ.Protocol
         /// <summary>
         /// Message not decoded (<see cref="RawMessage"/>).
         /// </summary>
-        // ATT-004 (Q3): pending user decision on how a raw message is sent. Current behaviour (proposal): its original
-        // payload bytes are re-published with its own code and group (the host of the buffer, then the default group,
-        // when the raw message has no group).
+        // User decision (ATT-004): the original payload bytes are re-published with its own code and group (the host of
+        // the buffer, then the default group, when the raw message has no group).
         private static OutgoingMessage CreateFromRaw(RawMessage raw, string host)
         {
             if (String.IsNullOrEmpty(raw.Code))

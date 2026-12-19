@@ -21,13 +21,16 @@ namespace Library_DARabbitMQ.Parsing
         private readonly List<Token> _tokens;
         private readonly TypeTable _table;
         private readonly AnalysisResult _result;
+        private readonly MissingDefinitionCollector _missing;
         private int _index;
 
-        public DeclarationParser(List<Token> tokens, TypeTable table, AnalysisResult result)
+        public DeclarationParser(List<Token> tokens, TypeTable table, AnalysisResult result,
+            MissingDefinitionCollector missing)
         {
             _tokens = tokens;
             _table = table;
             _result = result;
+            _missing = missing;
         }
 
         private Token Current
@@ -827,7 +830,8 @@ namespace Library_DARabbitMQ.Parsing
         }
 
         /// <summary>
-        /// Registers a struct; a second definition with the same name keeps the first one.
+        /// Registers a struct; a second definition with the same name keeps the first one. Every repeated definition,
+        /// identical or different, is reported as a diagnostic and as a DuplicateStruct row (ATT-002 decision).
         /// </summary>
         private bool Register(ParsedStruct parsed)
         {
@@ -842,12 +846,25 @@ namespace Library_DARabbitMQ.Parsing
                 return true;
             }
 
-            // ATT-002: rule for a struct defined more than once pending user decision; the first definition is kept.
             bool identical = existing.BodyText == parsed.BodyText && existing.Keyword == parsed.Keyword;
-            AddDiagnostic(DiagnosticSeverity.Warning,
-                "Struct " + parsed.Name + " is defined again (first definition in " + existing.Token.File + ", line "
-                + existing.Token.Line + "); the definitions are " + (identical ? "identical" : "different")
-                + ": the first one is kept.", parsed.Token);
+            string details = "Defined again in " + parsed.Token.File + ", line " + parsed.Token.Line
+                             + (identical ? " with an identical definition" : " with a DIFFERENT definition")
+                             + "; the first definition (" + existing.Token.File + ", line " + existing.Token.Line
+                             + ") is kept.";
+            AddDiagnostic(DiagnosticSeverity.Warning, "Struct " + parsed.Name + ": " + details, parsed.Token);
+
+            string key = MissingDefinitionCollector.KeyOf(MissingDefinitionKind.DuplicateStruct, parsed.Name);
+            MissingDefinition row = _missing.Find(key);
+            if (row == null)
+            {
+                _missing.Add(MissingDefinitionKind.DuplicateStruct, parsed.Name, parsed.Token.File, parsed.Token.Line,
+                    parsed.Name, false, details);
+            }
+            else
+            {
+                row.Details += " " + details;
+            }
+
             return false;
         }
 

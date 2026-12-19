@@ -46,7 +46,7 @@ namespace Library_DARabbitMQ.Parsing
             }
 
             var table = new TypeTable();
-            new DeclarationParser(preprocessor.Output, table, result).Parse();
+            new DeclarationParser(preprocessor.Output, table, result, missing).Parse();
 
             var resolver = new DefinitionResolver(table, macros, request.ManualDefinitions, missing);
             result.Structs = resolver.ResolveAll();
@@ -88,7 +88,7 @@ namespace Library_DARabbitMQ.Parsing
                 IEnumerable<string> files;
                 if (Directory.Exists(path))
                 {
-                    // Folder scan depth: the final rule is pending a user decision (ATT-002), kept to the request flag.
+                    // Folder scan: first level only (user decision); the flag is kept but stays false by default.
                     SearchOption option = request.RecursiveFolderScan
                         ? SearchOption.AllDirectories
                         : SearchOption.TopDirectoryOnly;
@@ -166,6 +166,10 @@ namespace Library_DARabbitMQ.Parsing
         private static void ReportEventEffects(AnalysisResult result, DefinitionResolver resolver,
             MissingDefinitionCollector missing)
         {
+            var duplicates = new HashSet<string>(
+                missing.Items.Where(m => m.Kind == MissingDefinitionKind.DuplicateStruct).Select(m => m.Name),
+                StringComparer.Ordinal);
+
             foreach (EventDefine define in result.Events.Where(e => e.AutoStructName != null))
             {
                 StructDefinition definition = resolver.FindStruct(define.AutoStructName);
@@ -179,6 +183,18 @@ namespace Library_DARabbitMQ.Parsing
                     missing.AddAffectedEvent(key, define.DefineName);
                 }
 
+                if (duplicates.Count > 0)
+                {
+                    var used = new HashSet<string>(StringComparer.Ordinal) { define.AutoStructName };
+                    CollectUsedStructs(definition, resolver, used);
+                    foreach (string name in used.Where(duplicates.Contains))
+                    {
+                        missing.AddAffectedEvent(
+                            MissingDefinitionCollector.KeyOf(MissingDefinitionKind.DuplicateStruct, name),
+                            define.DefineName);
+                    }
+                }
+
                 if (definition.IsUnsupported)
                 {
                     result.Diagnostics.Add(new AnalysisDiagnostic
@@ -189,6 +205,32 @@ namespace Library_DARabbitMQ.Parsing
                         File = define.File,
                         Line = define.Line
                     });
+                }
+            }
+        }
+
+        /// <summary>
+        /// Adds the names of the struct and of the structs nested in it, at any depth.
+        /// </summary>
+        private static void CollectUsedStructs(StructDefinition definition, DefinitionResolver resolver,
+            HashSet<string> used)
+        {
+            if (definition.Name != null)
+            {
+                used.Add(definition.Name);
+            }
+
+            foreach (StructFieldDefinition field in definition.Fields.Where(f => f.NestedStructName != null))
+            {
+                if (!used.Add(field.NestedStructName))
+                {
+                    continue;
+                }
+
+                StructDefinition nested = resolver.FindStruct(field.NestedStructName);
+                if (nested != null)
+                {
+                    CollectUsedStructs(nested, resolver, used);
                 }
             }
         }
