@@ -37,4 +37,16 @@ using System.Runtime.InteropServices;
 [assembly: Broker("DARabbitMQ")]  // broker key: must match DARabbitMQCnst.BROKER_NAME
 [assembly: BrokerDependency("DARabbitMQ.Common", true, 1, "1.0.0.0")]
 
+// DA.CI transport client and its NuGet dependencies. The version is the AssemblyFileVersion of the deployed DLL.
+[assembly: BrokerDependency("Newtonsoft.Json", true, 2, "12.0.3.23909")]
+[assembly: BrokerDependency("NLog", true, 3, "4.7.2.11786")]
+[assembly: BrokerDependency("System.Threading.Tasks.Dataflow", true, 4, "4.700.20.21406")]
+[assembly: BrokerDependency("RabbitMQ.Client", true, 5, "6.0.0.0")]
+[assembly: BrokerDependency("DA.Contract", true, 6, "1.1.2.0")]
+[assembly: BrokerDependency("DA.MW.Broker.Common", true, 7, "1.7.2.0")]
+[assembly: BrokerDependency("DA.MW.Broker", true, 8, "1.7.2.0")]
+[assembly: BrokerDependency("DA.MW.Broker.Rabbit", true, 9, "1.7.2.0")]
+// MEF plug-in found by DA.MW.Broker in its DllLookupPath (the broker folder)
+[assembly: BrokerDependency("DA.MW.Broker.Rabbit.Helper", true, 10, "1.7.2.0")]
+
 [assembly: BrokerViewsModule("EventViewer.Views.DARabbitMQ", "1.0.0.0")]

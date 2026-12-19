@@ -8,6 +8,8 @@ using EventViewer.Contract.Models;
 
 using DARabbitMQ.Common.Constants;
 
+using Library_DARabbitMQ.Transport;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,8 +34,12 @@ namespace Library_DARabbitMQ
         , IRecording
         , IMessageCompare
     {
-        // TODO: the client of the transport (for example a socket client, a message bus client, ...).
-        // private MyClient _client;
+        /// <summary>
+        /// Time <see cref="Connect"/> waits for the first connection (design document §4.4, P7).
+        /// </summary>
+        private static readonly TimeSpan CONNECT_TIMEOUT = TimeSpan.FromSeconds(10);
+
+        private DARabbitMQTransport _transport;
 
         private string _area;
 
@@ -80,6 +86,16 @@ namespace Library_DARabbitMQ
             if (!(connectionInfo is DARabbitMQConnectionInfo dARabbitMQConnectionInfo))
                 throw new ArgumentException("Invalid connection info type. Expected DARabbitMQConnectionInfo.");
 
+            CloseTransport();
+            _transport = new DARabbitMQTransport();
+            _transport.ConnectionLost += (s, e) => OnConnectionDown();
+            _transport.ConnectionRestored += (s, e) => OnConnectionUp();
+            if (!_transport.Connect(dARabbitMQConnectionInfo.Address, DARabbitMQTransport.DEFAULT_PORT, CONNECT_TIMEOUT))
+            {
+                CloseTransport();
+                return false;
+            }
+
             // Connecting is the only flow that stores the configuration chosen by the user.
             List<IMessageConfiguration> messages = OpenConfigurationPopup(true);
 
@@ -88,11 +104,14 @@ namespace Library_DARabbitMQ
             {
                 SubscribedMessages = messages;
 
-                // TODO: connect to dARabbitMQConnectionInfo.Address.
                 Logger_Manager.LogInfo($"Connected to DARabbitMQ server. Address: <{dARabbitMQConnectionInfo.Address}>");
 
                 SubscribeMessages(SubscribedMessages.Where(m => m.IsEnabled).ToList());
                 IsConnected = true;
+            }
+            else
+            {
+                CloseTransport();
             }
             return IsConnected;
         }
@@ -106,7 +125,8 @@ namespace Library_DARabbitMQ
             {
                 // Unsubscribe all before disconnecting
                 UnsubscribeAll();
-                // TODO: disconnect the client.
+                IsConnected = false;
+                CloseTransport();
             }
             catch (Exception ex)
             {
@@ -114,6 +134,16 @@ namespace Library_DARabbitMQ
             }
             IsConnected = false;
             Logger_Manager.LogInfo("Disconnected from DARabbitMQ server");
+        }
+
+        /// <summary>
+        /// Closes the transport client, if any. A drop caused by the closing is not reported.
+        /// </summary>
+        private void CloseTransport()
+        {
+            DARabbitMQTransport transport = _transport;
+            _transport = null;
+            transport?.Dispose();
         }
 
         /// <summary>
@@ -265,7 +295,6 @@ namespace Library_DARabbitMQ
             try
             {
                 Disconnect();
-                // TODO: dispose the client.
                 Logger_Manager.LogDebug("DARabbitMQBrokerService disposed.");
             }
             catch (Exception ex)
