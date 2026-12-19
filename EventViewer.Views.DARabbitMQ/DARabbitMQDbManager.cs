@@ -3,21 +3,25 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 
-using EventViewer.Library.DbManager;
-using EventViewer.Views.DARabbitMQ.Entities;
+using DARabbitMQ.Common.Definitions.Customizations;
 
-using SQLiteEngine.Helpers;
-using SQLiteEngine.Proxy;
+using EventViewer.Library.DbManager;
 
 namespace EventViewer.Views.DARabbitMQ
 {
     /// <summary>
-    /// Persists the messages configuration (which messages are subscribed) of the DARabbitMQ broker, per
-    /// area. It uses the shared application database through <see cref="DbManagerBase"/>: the table is
-    /// created at runtime by <see cref="EnsureRuntimeMigrations"/>, never by <c>TablesScript.sql</c>.
+    /// Persists, per area, the import settings, the manual customizations and the snapshot of the last import of
+    /// the DARabbitMQ definitions (design document §6.8). It uses the shared application database through
+    /// <see cref="DbManagerBase"/>: the tables are created at runtime by <see cref="EnsureRuntimeMigrations"/>,
+    /// never by <c>TablesScript.sql</c>. Every statement is filtered by area: other areas are never touched.
     /// </summary>
     public class DARabbitMQDbManager : DbManagerBase
     {
+        /// <summary>
+        /// Separator of the list columns of DARABBITMQ_ImportSettings (paths and prefixes never contain it).
+        /// </summary>
+        private const string LIST_SEPARATOR = "\n";
+
         private static DARabbitMQDbManager _instance;
 
         private DARabbitMQDbManager()
@@ -39,265 +43,452 @@ namespace EventViewer.Views.DARabbitMQ
         #region Database Migrations
 
         /// <summary>
-        /// Every schema change of the broker goes here, as an idempotent statement.
+        /// Every schema change of the broker goes here, as an idempotent statement. The legacy
+        /// DARABBITMQ_MessageConfiguration table of the template is no longer created, but it is not dropped.
         /// </summary>
         private void EnsureRuntimeMigrations()
         {
-            EnsureMessageConfigurationTable();
+            EnsureImportSettingsTable();
+            EnsureEventCustomizationTable();
+            EnsureIgnoredStructTable();
+            EnsureManualDefinitionTable();
+            EnsureImportSnapshotTable();
         }
 
-        private void EnsureMessageConfigurationTable()
+        private void EnsureImportSettingsTable()
         {
-            string createTable = @"
-                CREATE TABLE IF NOT EXISTS DARABBITMQ_MessageConfiguration (
+            Proxy.Execute(@"
+                CREATE TABLE IF NOT EXISTS DARABBITMQ_ImportSettings (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     AreaValue TEXT NOT NULL,
-                    MessageName TEXT NOT NULL,
-                    Enabled INTEGER NOT NULL DEFAULT 0,
-                    SortOrder INTEGER NOT NULL DEFAULT 0,
-                    CONSTRAINT uq_darabbitmq_messageconfiguration UNIQUE (AreaValue, MessageName)
-                )";
+                    SourcePaths TEXT NOT NULL DEFAULT '',
+                    IncludeDirectories TEXT NOT NULL DEFAULT '',
+                    EventPrefixes TEXT NOT NULL DEFAULT '',
+                    Pack INTEGER NULL,
+                    PackSource TEXT NULL,
+                    CONSTRAINT uq_darabbitmq_importsettings UNIQUE (AreaValue)
+                )");
+        }
 
-            Proxy.Execute(createTable);
+        private void EnsureEventCustomizationTable()
+        {
+            Proxy.Execute(@"
+                CREATE TABLE IF NOT EXISTS DARABBITMQ_EventCustomization (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    AreaValue TEXT NOT NULL,
+                    CustomKey TEXT NOT NULL,
+                    IsManual INTEGER NOT NULL DEFAULT 0,
+                    Code TEXT NULL,
+                    StructName TEXT NULL,
+                    StructIsNone INTEGER NOT NULL DEFAULT 0,
+                    EventName TEXT NULL,
+                    ImportFlag INTEGER NULL,
+                    CONSTRAINT uq_darabbitmq_eventcustomization UNIQUE (AreaValue, CustomKey)
+                )");
+        }
 
-            Proxy.Execute("CREATE INDEX IF NOT EXISTS idx_darabbitmq_messageconfiguration_areavalue ON DARABBITMQ_MessageConfiguration(AreaValue)");
-            Proxy.Execute("CREATE INDEX IF NOT EXISTS idx_darabbitmq_messageconfiguration_sortorder ON DARABBITMQ_MessageConfiguration(SortOrder)");
+        private void EnsureIgnoredStructTable()
+        {
+            Proxy.Execute(@"
+                CREATE TABLE IF NOT EXISTS DARABBITMQ_IgnoredStruct (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    AreaValue TEXT NOT NULL,
+                    StructName TEXT NOT NULL,
+                    CONSTRAINT uq_darabbitmq_ignoredstruct UNIQUE (AreaValue, StructName)
+                )");
+        }
+
+        private void EnsureManualDefinitionTable()
+        {
+            Proxy.Execute(@"
+                CREATE TABLE IF NOT EXISTS DARABBITMQ_ManualDefinition (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    AreaValue TEXT NOT NULL,
+                    Kind TEXT NOT NULL,
+                    Name TEXT NOT NULL,
+                    BaseType TEXT NULL,
+                    Length INTEGER NULL,
+                    Value INTEGER NULL,
+                    CONSTRAINT uq_darabbitmq_manualdefinition UNIQUE (AreaValue, Kind, Name)
+                )");
+        }
+
+        private void EnsureImportSnapshotTable()
+        {
+            Proxy.Execute(@"
+                CREATE TABLE IF NOT EXISTS DARABBITMQ_ImportSnapshot (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    AreaValue TEXT NOT NULL,
+                    Kind TEXT NOT NULL,
+                    EntryKey TEXT NOT NULL,
+                    Code TEXT NULL,
+                    AutoStruct TEXT NULL,
+                    Fingerprint TEXT NULL,
+                    CONSTRAINT uq_darabbitmq_importsnapshot UNIQUE (AreaValue, Kind, EntryKey)
+                )");
         }
 
         #endregion
 
-        #region Messages Configuration
+        #region Import Settings
 
         /// <summary>
-        /// Loads the persisted message configuration of an area, ordered as it was saved.
+        /// Loads the import settings of an area; the defaults of <see cref="AreaImportSettings"/> when none are saved.
         /// </summary>
-        public List<DARabbitMQMessageConfiguration> LoadMessageConfigurations(string areaValue)
+        public AreaImportSettings LoadImportSettings(string areaValue)
         {
-            List<DARabbitMQMessageConfiguration> items = new List<DARabbitMQMessageConfiguration>();
-
-            if (string.IsNullOrEmpty(areaValue))
-                return items;
+            CheckArea(areaValue);
 
             var parameters = Proxy.GetParameters();
             parameters.Add("AreaValue", areaValue);
 
             DataTable table = Proxy.GetDataTable(@"
-                SELECT Id, AreaValue, MessageName, Enabled, SortOrder
-                FROM DARABBITMQ_MessageConfiguration
-                WHERE AreaValue = @AreaValue
-                ORDER BY SortOrder, Id", parameters);
+                SELECT SourcePaths, IncludeDirectories, EventPrefixes, Pack, PackSource
+                FROM DARABBITMQ_ImportSettings
+                WHERE AreaValue = @AreaValue", parameters);
 
+            if (table.Rows.Count == 0)
+                return new AreaImportSettings();
+
+            DataRow row = table.Rows[0];
+
+            return new AreaImportSettings
+            {
+                SourcePaths = SplitList(row["SourcePaths"]),
+                IncludeDirectories = SplitList(row["IncludeDirectories"]),
+                EventPrefixes = SplitList(row["EventPrefixes"]),
+                Pack = Proxy.ConvertToNullableInt(row["Pack"]),
+                PackSource = ToNullableString(row["PackSource"])
+            };
+        }
+
+        /// <summary>
+        /// Saves (replaces) the import settings of an area.
+        /// </summary>
+        public void SaveImportSettings(string areaValue, AreaImportSettings settings)
+        {
+            CheckArea(areaValue);
+            if (settings == null)
+                throw new ArgumentNullException(nameof(settings));
+
+            InTransaction(transaction => SaveImportSettings(areaValue, settings, transaction));
+        }
+
+        private void SaveImportSettings(string areaValue, AreaImportSettings settings, IDbTransaction trans)
+        {
+            DeleteAreaRows("DARABBITMQ_ImportSettings", areaValue, trans);
+
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+            parameters.Add("SourcePaths", JoinList(settings.SourcePaths));
+            parameters.Add("IncludeDirectories", JoinList(settings.IncludeDirectories));
+            parameters.Add("EventPrefixes", JoinList(settings.EventPrefixes));
+            parameters.Add("Pack", ToDbValue(settings.Pack));
+            parameters.Add("PackSource", ToDbValue(settings.PackSource));
+
+            Proxy.Execute(@"
+                INSERT INTO DARABBITMQ_ImportSettings (
+                    AreaValue, SourcePaths, IncludeDirectories, EventPrefixes, Pack, PackSource
+                )
+                VALUES (
+                    @AreaValue, @SourcePaths, @IncludeDirectories, @EventPrefixes, @Pack, @PackSource
+                )", parameters, trans);
+        }
+
+        #endregion
+
+        #region Customizations
+
+        /// <summary>
+        /// Loads all the customizations of an area: settings, event overrides, ignored structs and manual definitions.
+        /// Lists keep the order they were saved in.
+        /// </summary>
+        public AreaCustomizations LoadCustomizations(string areaValue)
+        {
+            CheckArea(areaValue);
+
+            return new AreaCustomizations
+            {
+                Settings = LoadImportSettings(areaValue),
+                Events = LoadEventCustomizations(areaValue),
+                IgnoredStructs = LoadIgnoredStructs(areaValue),
+                ManualDefinitions = LoadManualDefinitions(areaValue)
+            };
+        }
+
+        /// <summary>
+        /// Replaces all the customizations of an area (settings included) in a single transaction.
+        /// </summary>
+        public void SaveImportChoices(string areaValue, AreaCustomizations customizations)
+        {
+            CheckArea(areaValue);
+            if (customizations == null)
+                throw new ArgumentNullException(nameof(customizations));
+
+            InTransaction(transaction =>
+            {
+                SaveImportSettings(areaValue, customizations.Settings ?? new AreaImportSettings(), transaction);
+
+                DeleteAreaRows("DARABBITMQ_EventCustomization", areaValue, transaction);
+                foreach (EventCustomization item in (customizations.Events ?? new List<EventCustomization>())
+                    .Where(e => e != null && !string.IsNullOrEmpty(e.Key)))
+                {
+                    InsertEventCustomization(areaValue, item, transaction);
+                }
+
+                DeleteAreaRows("DARABBITMQ_IgnoredStruct", areaValue, transaction);
+                foreach (string structName in (customizations.IgnoredStructs ?? new List<string>())
+                    .Where(s => !string.IsNullOrEmpty(s)).Distinct())
+                {
+                    InsertIgnoredStruct(areaValue, structName, transaction);
+                }
+
+                DeleteAreaRows("DARABBITMQ_ManualDefinition", areaValue, transaction);
+                foreach (ManualDefinition item in (customizations.ManualDefinitions ?? new List<ManualDefinition>())
+                    .Where(d => d != null && !string.IsNullOrEmpty(d.Name)))
+                {
+                    InsertManualDefinition(areaValue, item, transaction);
+                }
+            });
+        }
+
+        private List<EventCustomization> LoadEventCustomizations(string areaValue)
+        {
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+
+            DataTable table = Proxy.GetDataTable(@"
+                SELECT CustomKey, IsManual, Code, StructName, StructIsNone, EventName, ImportFlag
+                FROM DARABBITMQ_EventCustomization
+                WHERE AreaValue = @AreaValue
+                ORDER BY Id", parameters);
+
+            List<EventCustomization> items = new List<EventCustomization>();
             foreach (DataRow row in table.Rows)
             {
-                items.Add(new DARabbitMQMessageConfiguration
+                items.Add(new EventCustomization
                 {
-                    Id = Proxy.ConvertToInt(row["Id"]),
-                    AreaValue = Proxy.ConvertToString(row["AreaValue"]),
-                    MessageName = Proxy.ConvertToString(row["MessageName"]),
-                    IsEnabled = Proxy.ConvertToBoolean(row["Enabled"]),
-                    SortOrder = Proxy.ConvertToInt(row["SortOrder"])
+                    Key = Proxy.ConvertToString(row["CustomKey"]),
+                    IsManual = Proxy.ConvertToBoolean(row["IsManual"]),
+                    Code = ToNullableString(row["Code"]),
+                    StructName = ToNullableString(row["StructName"]),
+                    StructIsNone = Proxy.ConvertToBoolean(row["StructIsNone"]),
+                    EventName = ToNullableString(row["EventName"]),
+                    Import = row["ImportFlag"] == DBNull.Value ? (bool?)null : Proxy.ConvertToBoolean(row["ImportFlag"])
                 });
             }
 
             return items;
         }
 
-        /// <summary>
-        /// Saves the whole message configuration of an area in a single transaction: every element is
-        /// inserted or updated (never duplicated), the enumeration order becomes the stored SortOrder and
-        /// the rows of the area that are no longer present are deleted.
-        /// </summary>
-        public void SaveMessageConfigurations(string areaValue, IEnumerable<DARabbitMQMessageConfiguration> configurations)
+        private void InsertEventCustomization(string areaValue, EventCustomization item, IDbTransaction trans)
         {
-            if (string.IsNullOrEmpty(areaValue))
-                throw new ArgumentNullException(nameof(areaValue));
-            if (configurations == null)
-                throw new ArgumentNullException(nameof(configurations));
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+            parameters.Add("CustomKey", item.Key);
+            parameters.Add("IsManual", item.IsManual ? 1 : 0);
+            parameters.Add("Code", ToDbValue(item.Code));
+            parameters.Add("StructName", ToDbValue(item.StructName));
+            parameters.Add("StructIsNone", item.StructIsNone ? 1 : 0);
+            parameters.Add("EventName", ToDbValue(item.EventName));
+            parameters.Add("ImportFlag", item.Import.HasValue ? (object)(item.Import.Value ? 1 : 0) : DBNull.Value);
 
-            List<DARabbitMQMessageConfiguration> items = configurations
-                .Where(c => c != null && !string.IsNullOrEmpty(c.MessageName))
-                .ToList();
+            Proxy.Execute(@"
+                INSERT INTO DARABBITMQ_EventCustomization (
+                    AreaValue, CustomKey, IsManual, Code, StructName, StructIsNone, EventName, ImportFlag
+                )
+                VALUES (
+                    @AreaValue, @CustomKey, @IsManual, @Code, @StructName, @StructIsNone, @EventName, @ImportFlag
+                )", parameters, trans);
+        }
+
+        private List<string> LoadIgnoredStructs(string areaValue)
+        {
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+
+            DataTable table = Proxy.GetDataTable(@"
+                SELECT StructName
+                FROM DARABBITMQ_IgnoredStruct
+                WHERE AreaValue = @AreaValue
+                ORDER BY Id", parameters);
+
+            return table.Rows.Cast<DataRow>().Select(r => Proxy.ConvertToString(r["StructName"])).ToList();
+        }
+
+        private void InsertIgnoredStruct(string areaValue, string structName, IDbTransaction trans)
+        {
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+            parameters.Add("StructName", structName);
+
+            Proxy.Execute(@"
+                INSERT INTO DARABBITMQ_IgnoredStruct (AreaValue, StructName)
+                VALUES (@AreaValue, @StructName)", parameters, trans);
+        }
+
+        private List<ManualDefinition> LoadManualDefinitions(string areaValue)
+        {
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+
+            DataTable table = Proxy.GetDataTable(@"
+                SELECT Kind, Name, BaseType, Length, Value
+                FROM DARABBITMQ_ManualDefinition
+                WHERE AreaValue = @AreaValue
+                ORDER BY Id", parameters);
+
+            List<ManualDefinition> items = new List<ManualDefinition>();
+            foreach (DataRow row in table.Rows)
+            {
+                if (!Enum.TryParse(Proxy.ConvertToString(row["Kind"]), out ManualDefinitionKind kind))
+                    continue;
+
+                items.Add(new ManualDefinition
+                {
+                    Kind = kind,
+                    Name = Proxy.ConvertToString(row["Name"]),
+                    BaseType = ToNullableString(row["BaseType"]),
+                    Length = Proxy.ConvertToNullableInt(row["Length"]),
+                    Value = Proxy.ConvertToNullableLong(row["Value"])
+                });
+            }
+
+            return items;
+        }
+
+        private void InsertManualDefinition(string areaValue, ManualDefinition item, IDbTransaction trans)
+        {
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+            parameters.Add("Kind", item.Kind.ToString());
+            parameters.Add("Name", item.Name);
+            parameters.Add("BaseType", ToDbValue(item.BaseType));
+            parameters.Add("Length", ToDbValue(item.Length));
+            parameters.Add("Value", ToDbValue(item.Value));
+
+            Proxy.Execute(@"
+                INSERT INTO DARABBITMQ_ManualDefinition (AreaValue, Kind, Name, BaseType, Length, Value)
+                VALUES (@AreaValue, @Kind, @Name, @BaseType, @Length, @Value)", parameters, trans);
+        }
+
+        #endregion
+
+        #region Import Snapshot
+
+        /// <summary>
+        /// Loads the snapshot of the last import of an area (empty when the area was never imported).
+        /// </summary>
+        public ImportSnapshot LoadSnapshot(string areaValue)
+        {
+            CheckArea(areaValue);
+
+            var parameters = Proxy.GetParameters();
+            parameters.Add("AreaValue", areaValue);
+
+            DataTable table = Proxy.GetDataTable(@"
+                SELECT Kind, EntryKey, Code, AutoStruct, Fingerprint
+                FROM DARABBITMQ_ImportSnapshot
+                WHERE AreaValue = @AreaValue
+                ORDER BY Id", parameters);
+
+            ImportSnapshot snapshot = new ImportSnapshot();
+            foreach (DataRow row in table.Rows)
+            {
+                if (!Enum.TryParse(Proxy.ConvertToString(row["Kind"]), out SnapshotEntryKind kind))
+                    continue;
+
+                snapshot.Entries.Add(new SnapshotEntry
+                {
+                    Kind = kind,
+                    Key = Proxy.ConvertToString(row["EntryKey"]),
+                    Code = ToNullableString(row["Code"]),
+                    AutoStructName = ToNullableString(row["AutoStruct"]),
+                    Fingerprint = ToNullableString(row["Fingerprint"])
+                });
+            }
+
+            return snapshot;
+        }
+
+        /// <summary>
+        /// Replaces the snapshot of an area in a single transaction.
+        /// </summary>
+        public void SaveSnapshot(string areaValue, ImportSnapshot snapshot)
+        {
+            CheckArea(areaValue);
+            if (snapshot == null)
+                throw new ArgumentNullException(nameof(snapshot));
 
             InTransaction(transaction =>
             {
-                DeleteMissingMessageConfigurations(areaValue, items.Select(c => c.MessageName).ToList(), transaction);
+                DeleteAreaRows("DARABBITMQ_ImportSnapshot", areaValue, transaction);
 
-                int sort = 0;
-                foreach (DARabbitMQMessageConfiguration item in items)
+                foreach (SnapshotEntry entry in (snapshot.Entries ?? new List<SnapshotEntry>())
+                    .Where(e => e != null && !string.IsNullOrEmpty(e.Key))
+                    .GroupBy(e => new { e.Kind, e.Key })
+                    .Select(g => g.Last()))
                 {
-                    item.AreaValue = areaValue;
-                    item.SortOrder = sort++;
+                    var parameters = Proxy.GetParameters();
+                    parameters.Add("AreaValue", areaValue);
+                    parameters.Add("Kind", entry.Kind.ToString());
+                    parameters.Add("EntryKey", entry.Key);
+                    parameters.Add("Code", ToDbValue(entry.Code));
+                    parameters.Add("AutoStruct", ToDbValue(entry.AutoStructName));
+                    parameters.Add("Fingerprint", ToDbValue(entry.Fingerprint));
 
-                    SaveMessageConfigurationRow(item, transaction);
+                    Proxy.Execute(@"
+                        INSERT INTO DARABBITMQ_ImportSnapshot (AreaValue, Kind, EntryKey, Code, AutoStruct, Fingerprint)
+                        VALUES (@AreaValue, @Kind, @EntryKey, @Code, @AutoStruct, @Fingerprint)", parameters, transaction);
                 }
             });
         }
 
-        /// <summary>
-        /// Deletes a single message configuration by its Id.
-        /// </summary>
-        public void DeleteMessageConfiguration(int id)
-        {
-            InTransaction(transaction =>
-            {
-                var parameters = Proxy.GetParameters();
-                parameters.Add("Id", id);
+        #endregion
 
-                Proxy.Execute("DELETE FROM DARABBITMQ_MessageConfiguration WHERE Id = @Id", parameters, transaction);
-            });
-        }
+        #region Helpers
 
-        /// <summary>
-        /// Deletes a single message configuration identified by the (area, message) pair.
-        /// </summary>
-        public void DeleteMessageConfiguration(string areaValue, string messageName)
+        private static void CheckArea(string areaValue)
         {
             if (string.IsNullOrEmpty(areaValue))
                 throw new ArgumentNullException(nameof(areaValue));
-            if (string.IsNullOrEmpty(messageName))
-                throw new ArgumentNullException(nameof(messageName));
-
-            InTransaction(transaction =>
-            {
-                var parameters = Proxy.GetParameters();
-                parameters.Add("AreaValue", areaValue);
-                parameters.Add("MessageName", messageName);
-
-                Proxy.Execute(@"
-                    DELETE FROM DARABBITMQ_MessageConfiguration
-                    WHERE AreaValue = @AreaValue AND MessageName = @MessageName", parameters, transaction);
-            });
         }
 
         /// <summary>
-        /// Deletes the whole message configuration of an area.
+        /// Deletes the rows of one area. The table name is always a constant of this class, never a caller value.
         /// </summary>
-        public void DeleteMessageConfigurations(string areaValue)
-        {
-            if (string.IsNullOrEmpty(areaValue))
-                throw new ArgumentNullException(nameof(areaValue));
-
-            InTransaction(transaction =>
-            {
-                DeleteMessageConfigurations(areaValue, transaction);
-            });
-        }
-
-        private void SaveMessageConfigurationRow(DARabbitMQMessageConfiguration configuration, IDbTransaction trans)
-        {
-            if (string.IsNullOrEmpty(configuration.AreaValue))
-                throw new ArgumentNullException(nameof(configuration.AreaValue));
-            if (string.IsNullOrEmpty(configuration.MessageName))
-                throw new ArgumentNullException(nameof(configuration.MessageName));
-
-            if (!configuration.Id.HasValue)
-                configuration.Id = GetMessageConfigurationId(configuration.AreaValue, configuration.MessageName);
-
-            if (configuration.Id.HasValue)
-                UpdateMessageConfigurationRow(configuration, trans);
-            else
-                configuration.Id = InsertMessageConfigurationRow(configuration, trans);
-        }
-
-        private int InsertMessageConfigurationRow(DARabbitMQMessageConfiguration configuration, IDbTransaction trans)
-        {
-            string statement = @"
-                INSERT INTO DARABBITMQ_MessageConfiguration (
-                    AreaValue,
-                    MessageName,
-                    Enabled,
-                    SortOrder
-                )
-                VALUES (
-                    @AreaValue,
-                    @MessageName,
-                    @Enabled,
-                    @SortOrder
-                )";
-
-            var parameters = Proxy.GetParameters();
-            parameters.Add("AreaValue", configuration.AreaValue);
-            parameters.Add("MessageName", configuration.MessageName);
-            parameters.Add("Enabled", configuration.IsEnabled ? 1 : 0);
-            parameters.Add("SortOrder", configuration.SortOrder);
-
-            Proxy.Execute(statement, parameters, trans);
-
-            return LastInsertId();
-        }
-
-        private void UpdateMessageConfigurationRow(DARabbitMQMessageConfiguration configuration, IDbTransaction trans)
-        {
-            string statement = @"
-                UPDATE DARABBITMQ_MessageConfiguration
-                SET AreaValue = @AreaValue,
-                    MessageName = @MessageName,
-                    Enabled = @Enabled,
-                    SortOrder = @SortOrder
-                WHERE Id = @Id";
-
-            var parameters = Proxy.GetParameters();
-            parameters.Add("Id", configuration.Id.Value);
-            parameters.Add("AreaValue", configuration.AreaValue);
-            parameters.Add("MessageName", configuration.MessageName);
-            parameters.Add("Enabled", configuration.IsEnabled ? 1 : 0);
-            parameters.Add("SortOrder", configuration.SortOrder);
-
-            Proxy.Execute(statement, parameters, trans);
-        }
-
-        private int? GetMessageConfigurationId(string areaValue, string messageName)
-        {
-            var parameters = Proxy.GetParameters();
-            parameters.Add("AreaValue", areaValue);
-            parameters.Add("MessageName", messageName);
-
-            DataTable table = Proxy.GetDataTable(@"
-                SELECT Id
-                FROM DARABBITMQ_MessageConfiguration
-                WHERE AreaValue = @AreaValue AND MessageName = @MessageName", parameters);
-
-            if (table.Rows.Count == 0)
-                return null;
-
-            return Proxy.ConvertToInt(table.Rows[0]["Id"]);
-        }
-
-        private void DeleteMessageConfigurations(string areaValue, IDbTransaction trans)
+        private void DeleteAreaRows(string tableName, string areaValue, IDbTransaction trans)
         {
             var parameters = Proxy.GetParameters();
             parameters.Add("AreaValue", areaValue);
 
-            Proxy.Execute("DELETE FROM DARABBITMQ_MessageConfiguration WHERE AreaValue = @AreaValue", parameters, trans);
+            Proxy.Execute($"DELETE FROM {tableName} WHERE AreaValue = @AreaValue", parameters, trans);
         }
 
-        /// <summary>
-        /// Removes the rows of an area whose message is not part of the configuration being saved.
-        /// </summary>
-        private void DeleteMissingMessageConfigurations(string areaValue, List<string> messageNames, IDbTransaction trans)
+        private string ToNullableString(object value)
         {
-            if (messageNames.Count == 0)
-            {
-                DeleteMessageConfigurations(areaValue, trans);
-                return;
-            }
+            return value == null || value == DBNull.Value ? null : Proxy.ConvertToString(value);
+        }
 
-            var parameters = Proxy.GetParameters();
-            parameters.Add("AreaValue", areaValue);
+        private static object ToDbValue(object value)
+        {
+            return value ?? DBNull.Value;
+        }
 
-            List<string> placeholders = new List<string>();
-            for (int i = 0; i < messageNames.Count; i++)
-            {
-                string placeholder = $"@MessageName{i}";
-                placeholders.Add(placeholder);
-                // The placeholder name is generated here, only the value comes from the caller.
-                parameters.Add($"MessageName{i}", messageNames[i]);
-            }
+        private static string JoinList(IEnumerable<string> values)
+        {
+            return values == null
+                ? string.Empty
+                : string.Join(LIST_SEPARATOR, values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()));
+        }
 
-            Proxy.Execute($@"
-                DELETE FROM DARABBITMQ_MessageConfiguration
-                WHERE AreaValue = @AreaValue
-                  AND MessageName NOT IN ({string.Join(", ", placeholders)})", parameters, trans);
+        private List<string> SplitList(object value)
+        {
+            string text = ToNullableString(value);
+
+            return string.IsNullOrEmpty(text)
+                ? new List<string>()
+                : text.Split(new[] { LIST_SEPARATOR }, StringSplitOptions.RemoveEmptyEntries).ToList();
         }
 
         #endregion
