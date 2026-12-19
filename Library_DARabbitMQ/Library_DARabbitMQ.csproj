@@ -87,6 +87,37 @@
   </ItemGroup>
   <!-- Sources of the Parsing folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Parsing">
+    <Compile Include="Parsing\BuiltinTypes.cs" />
+    <Compile Include="Parsing\CodeStructLinker.cs" />
+    <Compile Include="Parsing\ConditionalState.cs" />
+    <Compile Include="Parsing\DeclarationParser.cs" />
+    <Compile Include="Parsing\DefinitionResolver.cs" />
+    <Compile Include="Parsing\EventCodeExtractor.cs" />
+    <Compile Include="Parsing\ExpressionEvaluator.cs" />
+    <Compile Include="Parsing\ExpressionParser.cs" />
+    <Compile Include="Parsing\ExpressionResult.cs" />
+    <Compile Include="Parsing\FieldFingerprint.cs" />
+    <Compile Include="Parsing\HeaderAnalyzer.cs" />
+    <Compile Include="Parsing\ISymbolResolver.cs" />
+    <Compile Include="Parsing\LayoutCalculator.cs" />
+    <Compile Include="Parsing\MacroDefinition.cs" />
+    <Compile Include="Parsing\MacroTable.cs" />
+    <Compile Include="Parsing\MissingDefinitionCollector.cs" />
+    <Compile Include="Parsing\ParsedEnum.cs" />
+    <Compile Include="Parsing\ParsedEnumMember.cs" />
+    <Compile Include="Parsing\ParsedField.cs" />
+    <Compile Include="Parsing\ParsedStruct.cs" />
+    <Compile Include="Parsing\ParsedTypeSpecifier.cs" />
+    <Compile Include="Parsing\ParsedTypedef.cs" />
+    <Compile Include="Parsing\Preprocessor.cs" />
+    <Compile Include="Parsing\ResolvedType.cs" />
+    <Compile Include="Parsing\SourceFileReader.cs" />
+    <Compile Include="Parsing\SourceLine.cs" />
+    <Compile Include="Parsing\Token.cs" />
+    <Compile Include="Parsing\TokenKind.cs" />
+    <Compile Include="Parsing\Tokenizer.cs" />
+    <Compile Include="Parsing\TypeTable.cs" />
+    <Compile Include="Parsing\VcxprojAlignmentReader.cs" />
   </ItemGroup>
   <!-- Sources of the Generation folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Generation">
