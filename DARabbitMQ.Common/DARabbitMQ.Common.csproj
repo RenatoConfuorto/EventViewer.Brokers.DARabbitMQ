@@ -41,6 +41,21 @@
     <Compile Include="Constants\DARabbitMQViewNames.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
+  <!-- Sources of the Analysis folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Analysis">
+  </ItemGroup>
+  <!-- Sources of the Customizations folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Customizations">
+  </ItemGroup>
+  <!-- Sources of the Assignment folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Assignment">
+  </ItemGroup>
+  <!-- Sources of the ImportProtocol folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="ImportProtocol">
+  </ItemGroup>
+  <!-- Sources of the Merge folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Merge">
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Debug builds deploy the output into the brokers folder of the application. -->
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">

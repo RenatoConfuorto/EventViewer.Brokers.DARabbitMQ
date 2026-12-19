@@ -82,6 +82,18 @@
     <Compile Include="Transport\LoggerManagerTarget.cs" />
     <Compile Include="Transport\TransportLoggerFactory.cs" />
   </ItemGroup>
+  <!-- Sources of the Protocol folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Protocol">
+  </ItemGroup>
+  <!-- Sources of the Parsing folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Parsing">
+  </ItemGroup>
+  <!-- Sources of the Generation folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Generation">
+  </ItemGroup>
+  <!-- Sources of the Import folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Import">
+  </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
     <!-- MEF plug-in loaded by DA.MW.Broker from its own folder: nobody references it, so it is copied explicitly. -->
