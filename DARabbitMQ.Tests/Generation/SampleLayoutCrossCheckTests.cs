@@ -10,6 +10,7 @@ using DARabbitMQ.Common.Definitions.Analysis;
 using DARabbitMQ.Common.Definitions.Assignment;
 using DARabbitMQ.Common.Definitions.Customizations;
 using DARabbitMQ.Common.Definitions.Merge;
+using DARabbitMQ.Common.Definitions.Plc;
 using DARabbitMQ.Tests.Support;
 using EventViewer.Contract.Helpers;
 using Library_DARabbitMQ.Generation;
@@ -132,6 +133,13 @@ namespace DARabbitMQ.Tests.Generation
                     Assert.Equal(e.EventName, messages[t]);
                 }
 
+                // L1L2 events with a struct are generated as the PLC buffer envelope (ATT-007): the size of the type is
+                // the size shown in the popup row.
+                var importedRows = model.Events.Where(r => r.Import && r.DefineName != null).ToDictionary(r => r.DefineName);
+                var envelopes = plan.Events.Where(e => e.StructName != null && e.PlcBuffer)
+                    .ToDictionary(e => e.TypeName, e => PlcEnvelope.Build(e.TypeName, structs[e.StructName], e.BufferCount));
+                Assert.Equal(plan.Events.Count(e => e.StructName != null && e.DefineName.StartsWith("L1L2_")), envelopes.Count);
+                Assert.True(envelopes.Count > 10);
                 var evMap = plan.Events.Where(e => e.StructName != null).ToDictionary(e => e.TypeName, e => e.StructName);
                 var failures = new List<string>();
                 int arrays = 0;
@@ -141,12 +149,14 @@ namespace DARabbitMQ.Tests.Generation
                     if (!evMap.TryGetValue(t.Name, out cName))
                         cName = t.Name;
                     StructDefinition def;
-                    if (!structs.TryGetValue(cName, out def))
+                    if (!envelopes.TryGetValue(t.Name, out def) && !structs.TryGetValue(cName, out def))
                     {
                         failures.Add("no definition for " + t.Name);
                         continue;
                     }
-                    int expected = def.SizeByPack[def.PragmaPack ?? pack];
+                    int expected = def.SizeByPack[envelopes.ContainsKey(t.Name) ? pack : def.PragmaPack ?? pack];
+                    if (importedRows.ContainsKey(t.Name) && importedRows[t.Name].SizeByPack[pack] != expected)
+                        failures.Add(t.Name + " row size " + importedRows[t.Name].SizeByPack[pack] + " vs " + expected);
                     if (Marshal.SizeOf(t) != expected)
                         failures.Add(t.Name + " size " + Marshal.SizeOf(t) + " vs " + expected);
                     foreach (PropertyInfo p in t.GetProperties().Where(p => p.PropertyType.IsArray || p.PropertyType == typeof(string)))
@@ -161,7 +171,7 @@ namespace DARabbitMQ.Tests.Generation
 
                 // Multi-dimensional arrays are split as DAMS: T name[R][C] -> Name_0 ... Name_{R-1}, each of C elements
                 int split = 0;
-                foreach (Type t in asm.GetTypes().Where(t => t.IsValueType && !t.IsEnum))
+                foreach (Type t in asm.GetTypes().Where(t => t.IsValueType && !t.IsEnum && !envelopes.ContainsKey(t.Name)))
                 {
                     string cName;
                     if (!evMap.TryGetValue(t.Name, out cName))

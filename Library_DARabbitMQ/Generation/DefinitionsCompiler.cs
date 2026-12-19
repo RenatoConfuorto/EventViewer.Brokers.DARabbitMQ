@@ -38,6 +38,8 @@ namespace Library_DARabbitMQ.Generation
                     };
                     parameters.ReferencedAssemblies.Add("mscorlib.dll");
                     parameters.ReferencedAssemblies.Add("System.dll");
+                    // HashSet<string> of SWAP_<A>
+                    parameters.ReferencedAssemblies.Add("System.Core.dll");
 
                     CompilerResults compiled = provider.CompileAssemblyFromSource(parameters, source);
                     foreach (CompilerError error in compiled.Errors)

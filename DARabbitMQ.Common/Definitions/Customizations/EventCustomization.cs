@@ -39,5 +39,15 @@ namespace DARabbitMQ.Common.Definitions.Customizations
         /// Import flag set by the user, null when not overridden.
         /// </summary>
         public bool? Import { get; set; }
+
+        /// <summary>
+        /// PLC byte order flag set by the user, null when not overridden (default: see PlcDefaults, ATT-007).
+        /// </summary>
+        public bool? Swap { get; set; }
+
+        /// <summary>
+        /// PLC buffer envelope flag set by the user, null when not overridden (default: see PlcDefaults, ATT-007).
+        /// </summary>
+        public bool? PlcBuffer { get; set; }
     }
 }

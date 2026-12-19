@@ -6,6 +6,7 @@ using System.Text;
 using DARabbitMQ.Common.Constants;
 using DARabbitMQ.Common.Definitions.Analysis;
 using DARabbitMQ.Common.Definitions.Assignment;
+using DARabbitMQ.Common.Definitions.Plc;
 
 namespace Library_DARabbitMQ.Generation
 {
@@ -19,8 +20,12 @@ namespace Library_DARabbitMQ.Generation
     ///     public static readonly Dictionary&lt;string, Type&gt; CODES_&lt;A&gt;;       // code → type
     ///     public static readonly Dictionary&lt;string, string&gt; EVENT_NAMES_&lt;A&gt;; // code → name, every event
     ///     public const int PACK_&lt;A&gt; = P;
+    ///     public static readonly HashSet&lt;string&gt; SWAP_&lt;A&gt;;               // codes in PLC byte order
     ///   } }
     /// </code>
+    /// An event with the PLC buffer flag (ATT-007) is generated as the envelope of <see cref="PlcEnvelope"/>: six
+    /// WORD header fields, <c>Items</c> (ByValArray of N body structs, the body generated as nested type) and the
+    /// trailer WORD.
     /// The source is C# 5 (CodeDom compiler). Every framework type is written with <c>global::</c>, so a C struct
     /// named like a framework type (<c>Type</c>, <c>Description</c>, ...) cannot hide it.
     /// </summary>
@@ -69,7 +74,8 @@ namespace Library_DARabbitMQ.Generation
                 GeneratedAssemblyCnst.MessagesField(area),
                 GeneratedAssemblyCnst.CodesField(area),
                 GeneratedAssemblyCnst.EventNamesField(area),
-                GeneratedAssemblyCnst.PackConst(area)
+                GeneratedAssemblyCnst.PackConst(area),
+                GeneratedAssemblyCnst.SwapField(area)
             };
 
             var validation = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -97,8 +103,13 @@ namespace Library_DARabbitMQ.Generation
             // Nested structs: generated once each, in order of first use, under their C name.
             var nestedNames = new Dictionary<string, string>(StringComparer.Ordinal);
             var nestedOrder = new List<string>();
+            var eventDefinitions = new Dictionary<PlannedEvent, StructDefinition>();
             foreach (PlannedEvent ev in generated)
-                CollectNested(structs[ev.StructName], structs, nestedNames, nestedOrder, usedNames);
+            {
+                StructDefinition def = EventDefinition(ev, structs[ev.StructName]);
+                eventDefinitions.Add(ev, def);
+                CollectNested(def, structs, nestedNames, nestedOrder, usedNames);
+            }
 
             Func<string, string> resolve = name => nestedNames[name];
 
@@ -121,8 +132,9 @@ namespace Library_DARabbitMQ.Generation
 
             foreach (PlannedEvent ev in generated)
             {
-                StructDefinition def = structs[ev.StructName];
-                StructSourceWriter.Write(sb, "        ", ev.TypeName, def, PackOf(def, plan), resolve);
+                StructDefinition def = eventDefinitions[ev];
+                StructSourceWriter.Write(sb, "        ", ev.TypeName, def, ev.PlcBuffer ? plan.Pack : PackOf(def, plan),
+                    resolve);
                 sb.AppendLine();
             }
 
@@ -233,6 +245,14 @@ namespace Library_DARabbitMQ.Generation
             }
         }
 
+        /// <summary>
+        /// Fields of the event type: the struct, or its PLC buffer envelope (laid out with the Pack of the area).
+        /// </summary>
+        private static StructDefinition EventDefinition(PlannedEvent ev, StructDefinition body)
+        {
+            return ev.PlcBuffer ? PlcEnvelope.Build(ev.TypeName, body, Math.Max(1, ev.BufferCount)) : body;
+        }
+
         private static int PackOf(StructDefinition def, GenerationPlan plan)
         {
             return def.PragmaPack.HasValue ? def.PragmaPack.Value : plan.Pack;
@@ -303,6 +323,23 @@ namespace Library_DARabbitMQ.Generation
 
             sb.Append("        public const int ").Append(GeneratedAssemblyCnst.PackConst(area)).Append(" = ")
                 .Append(plan.Pack.ToString(CultureInfo.InvariantCulture)).AppendLine(";");
+            sb.AppendLine();
+
+            // SWAP_<A>: codes in PLC byte order (ATT-007), every imported event with the flag (also the ones without
+            // struct: they arrive as RawMessage with the payload unchanged).
+            const string HashSet = "global::System.Collections.Generic.HashSet";
+            codes.Clear();
+            sb.Append("        public static readonly ").Append(HashSet).Append("<string> ")
+                .Append(GeneratedAssemblyCnst.SwapField(area)).Append(" = new ").Append(HashSet)
+                .AppendLine("<string>");
+            sb.AppendLine("        {");
+            foreach (PlannedEvent ev in plan.Events)
+            {
+                if (ev == null || !ev.Swap || ev.Code == null || !codes.Add(ev.Code))
+                    continue;
+                sb.Append("            ").Append(CSharpLiteral.String(ev.Code)).AppendLine(",");
+            }
+            sb.AppendLine("        };");
         }
     }
 }

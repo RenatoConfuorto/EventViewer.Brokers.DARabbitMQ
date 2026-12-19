@@ -20,6 +20,7 @@ namespace Library_DARabbitMQ.Protocol
         private readonly Dictionary<string, string> _codesByTypeName = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _eventNamesByCode = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<Type, string> _messages = new Dictionary<Type, string>();
+        private readonly HashSet<string> _swapCodes = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
         /// "ComDefs_": the class name of an area without the area.
@@ -84,6 +85,17 @@ namespace Library_DARabbitMQ.Protocol
             return _typesByCode.TryGetValue(code, out Type type) && _messages.TryGetValue(type, out eventName);
         }
 
+        /// <summary>
+        /// True when the payload of the code is in PLC byte order (<c>SWAP_&lt;A&gt;</c>, ATT-007); false for the
+        /// assemblies generated before the map existed.
+        /// </summary>
+        public bool IsSwapped(string code) => code != null && _swapCodes.Contains(code);
+
+        /// <summary>
+        /// Number of codes in PLC byte order.
+        /// </summary>
+        public int SwapCount => _swapCodes.Count;
+
         private static bool IsComDefs(Type type)
             => type.IsClass
             && type.Namespace == GeneratedAssemblyCnst.NAMESPACE
@@ -119,6 +131,13 @@ namespace Library_DARabbitMQ.Protocol
             {
                 foreach (KeyValuePair<string, string> n in names.Where(n => n.Key != null && !_eventNamesByCode.ContainsKey(n.Key)))
                     _eventNamesByCode.Add(n.Key, n.Value);
+            }
+
+            // Absent in the assemblies generated before ATT-007: no code is swapped
+            if (ReadField(comDefs, GeneratedAssemblyCnst.SwapField(area)) is IEnumerable<string> swapCodes)
+            {
+                foreach (string code in swapCodes.Where(c => c != null))
+                    _swapCodes.Add(code);
             }
         }
 

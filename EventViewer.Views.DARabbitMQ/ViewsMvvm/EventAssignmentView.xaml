@@ -239,6 +239,25 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Swap" Width="48" SortMemberPath="Swap">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      ToolTip="PLC byte order: 32-bit halves and string byte pairs exchanged"
+                                                      IsChecked="{Binding Swap, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="PLC buffer" Width="70" SortMemberPath="PlcBuffer">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      IsEnabled="{Binding HasStruct}"
+                                                      ToolTip="L1L2 PLC buffer: 6 header words, N items of the struct (N = _DIM), trailer word"
+                                                      IsChecked="{Binding PlcBuffer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTemplateColumn Header="Event name" Width="165" SortMemberPath="EventName">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -270,10 +289,20 @@
                                 <ColumnDefinition Width="260"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="Delete row" MinWidth="100"
-                                    Style="{StaticResource Config_SecondaryButtonStyle}"
-                                    Command="{Binding DeleteRowCommand}"
-                                    ToolTip="Deletes the selected manual event or orphan customization"/>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                <Button Content="Delete row" MinWidth="100"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding DeleteRowCommand}"
+                                        ToolTip="Deletes the selected manual event or orphan customization"/>
+                                <Button Content="Swap all on" Margin="12 0 0 0" MinWidth="100"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding SwapAllOnCommand}"
+                                        ToolTip="Sets the Swap flag on every row (filters ignored)"/>
+                                <Button Content="Swap all off" Margin="6 0 0 0" MinWidth="100"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding SwapAllOffCommand}"
+                                        ToolTip="Clears the Swap flag on every row (filters ignored)"/>
+                            </StackPanel>
                             <TextBlock Grid.Column="2" Style="{StaticResource Dialog_FieldLabelStyle}" Margin="12 0 6 0"
                                        Text="Reassign orphan customization to"
                                        IsEnabled="{Binding CanReassignSelected}"/>
@@ -285,7 +314,7 @@
                             <Button Grid.Column="4" Content="Reassign" Margin="6 0 0 0" MinWidth="90"
                                     Style="{StaticResource Config_SecondaryButtonStyle}"
                                     Command="{Binding ReassignCommand}"
-                                    ToolTip="Moves struct, event name and Import flag of the orphan onto the chosen #define"/>
+                                    ToolTip="Moves struct, event name, Import, Swap and PLC buffer flags of the orphan onto the chosen #define"/>
                         </Grid>
                         <!--#endregion-->
                     </Grid>

@@ -72,11 +72,27 @@ namespace Library_DARabbitMQ.Parsing
                     File = macro.File,
                     Line = macro.Line,
                     Comment = macro.Comment,
-                    Origin = CodeLinkOrigin.None
+                    Origin = CodeLinkOrigin.None,
+                    BufferDim = EvaluateBufferDim(macros, macro.Name, evaluator)
                 });
             }
 
             return events;
+        }
+
+        /// <summary>
+        /// Value of #define &lt;name&gt;_DIM (ATT-007: items of the L1L2 PLC buffer), visible at the end of the sources;
+        /// null when absent or not a positive integer constant.
+        /// </summary>
+        private static int? EvaluateBufferDim(MacroTable macros, string name, ExpressionEvaluator evaluator)
+        {
+            MacroDefinition dim = macros.Lookup(name + "_DIM", int.MaxValue - 1);
+            if (dim == null || dim.IsFunctionLike || dim.Body.Count == 0)
+                return null;
+            ExpressionResult value = evaluator.Evaluate(dim.Body, dim.DefinedAt, false);
+            if (value.Error != null || !value.Success || value.Value <= 0 || value.Value > int.MaxValue)
+                return null;
+            return (int)value.Value;
         }
     }
 }

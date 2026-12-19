@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using DARabbitMQ.Common.Definitions.Assignment;
+using DARabbitMQ.Common.Definitions.Plc;
 
 using WPF_Core.Entities;
 
@@ -11,7 +12,7 @@ namespace EventViewer.Views.DARabbitMQ.Entities
     /// <summary>
     /// Editable row of the "Event assignment" grid (design document §6.7), a wrapper of <see cref="EventRow"/>: the
     /// edits are written to the row and notified through <see cref="NotifyerPropertyChangedBase.PropertyChanged"/>
-    /// (Import, Code, StructChoice, EventName), so the view model can recompute the inconsistencies; the computed
+    /// (Import, Code, StructChoice, EventName, Swap, PlcBuffer), so the view model can recompute the inconsistencies; the computed
     /// columns are refreshed by <see cref="Refresh"/>.
     /// </summary>
     public class EventRowEntity : NotifyerPropertyChangedBase
@@ -72,8 +73,45 @@ namespace EventViewer.Views.DARabbitMQ.Entities
                 string name = string.IsNullOrWhiteSpace(value) || value == NoStruct ? null : value;
                 if (Row.StructName == name)
                     return;
+                // The default of the PLC buffer follows the struct (ATT-007): a flag the user did not change follows it
+                bool followsDefault = Row.PlcBuffer == PlcDefaults.DefaultPlcBuffer(Row.DefineName, Row.StructName);
                 Row.StructName = name;
+                if (followsDefault)
+                    PlcBuffer = PlcDefaults.DefaultPlcBuffer(Row.DefineName, name);
                 NotifyPropertyChanged(nameof(StructChoice));
+                NotifyPropertyChanged(nameof(HasStruct));
+            }
+        }
+
+        public bool HasStruct => !string.IsNullOrWhiteSpace(Row.StructName);
+
+        /// <summary>
+        /// PLC byte order (ATT-007).
+        /// </summary>
+        public bool Swap
+        {
+            get => Row.Swap;
+            set
+            {
+                if (Row.Swap == value)
+                    return;
+                Row.Swap = value;
+                NotifyPropertyChanged(nameof(Swap));
+            }
+        }
+
+        /// <summary>
+        /// L1L2 PLC buffer envelope (ATT-007); it has an effect only with a struct.
+        /// </summary>
+        public bool PlcBuffer
+        {
+            get => Row.PlcBuffer;
+            set
+            {
+                if (Row.PlcBuffer == value)
+                    return;
+                Row.PlcBuffer = value;
+                NotifyPropertyChanged(nameof(PlcBuffer));
             }
         }
 
@@ -131,7 +169,8 @@ namespace EventViewer.Views.DARabbitMQ.Entities
         }
 
         /// <summary>
-        /// Size in bytes of the chosen struct for the current Pack; null without struct.
+        /// Size in bytes of the event (the PLC buffer envelope when <see cref="PlcBuffer"/>) for the current Pack; null
+        /// without struct.
         /// </summary>
         public int? Size
         {
@@ -173,7 +212,10 @@ namespace EventViewer.Views.DARabbitMQ.Entities
                 NotifyPropertyChanged(nameof(Code));
                 NotifyPropertyChanged(nameof(StructChoice));
                 NotifyPropertyChanged(nameof(EventName));
+                NotifyPropertyChanged(nameof(Swap));
+                NotifyPropertyChanged(nameof(PlcBuffer));
             }
+            NotifyPropertyChanged(nameof(HasStruct));
             NotifyPropertyChanged(nameof(Origin));
             NotifyPropertyChanged(nameof(Status));
             NotifyPropertyChanged(nameof(TypeName));

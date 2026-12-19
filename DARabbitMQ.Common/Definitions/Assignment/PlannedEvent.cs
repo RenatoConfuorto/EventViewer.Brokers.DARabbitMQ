@@ -29,5 +29,20 @@ namespace DARabbitMQ.Common.Definitions.Assignment
         /// #define name, null for manual events.
         /// </summary>
         public string DefineName { get; set; }
+
+        /// <summary>
+        /// True when the payload is in PLC byte order (ATT-007): the code is listed in SWAP_&lt;area&gt;.
+        /// </summary>
+        public bool Swap { get; set; }
+
+        /// <summary>
+        /// True when the type is generated as the L1L2 PLC buffer envelope (ATT-007); only with a struct.
+        /// </summary>
+        public bool PlcBuffer { get; set; }
+
+        /// <summary>
+        /// Number of items of the PLC buffer envelope (the #define _DIM value, 1 when absent).
+        /// </summary>
+        public int BufferCount { get; set; } = 1;
     }
 }

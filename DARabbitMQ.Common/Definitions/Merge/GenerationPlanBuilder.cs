@@ -4,6 +4,7 @@ using System.Linq;
 using DARabbitMQ.Common.Definitions.Analysis;
 using DARabbitMQ.Common.Definitions.Assignment;
 using DARabbitMQ.Common.Definitions.Customizations;
+using DARabbitMQ.Common.Definitions.Plc;
 
 namespace DARabbitMQ.Common.Definitions.Merge
 {
@@ -76,7 +77,10 @@ namespace DARabbitMQ.Common.Definitions.Merge
                     EventName = row.EventName.Trim(),
                     TypeName = EventTypeNaming.GetTypeName(row),
                     StructName = structName,
-                    DefineName = row.IsManual ? null : row.DefineName
+                    DefineName = row.IsManual ? null : row.DefineName,
+                    Swap = row.Swap,
+                    PlcBuffer = row.PlcBuffer && structName != null,
+                    BufferCount = PlcDefaults.BufferCount(row.BufferDim)
                 });
             }
 

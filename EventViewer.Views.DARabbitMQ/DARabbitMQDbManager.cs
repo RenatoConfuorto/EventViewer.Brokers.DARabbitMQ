@@ -85,6 +85,10 @@ namespace EventViewer.Views.DARabbitMQ
                     ImportFlag INTEGER NULL,
                     CONSTRAINT uq_darabbitmq_eventcustomization UNIQUE (AreaValue, CustomKey)
                 )");
+
+            // ATT-007: PLC byte order and PLC buffer flags (NULL = not overridden), added to the existing databases.
+            EnsureColumn("DARABBITMQ_EventCustomization", "SwapFlag", "INTEGER NULL");
+            EnsureColumn("DARABBITMQ_EventCustomization", "PlcBufferFlag", "INTEGER NULL");
         }
 
         private void EnsureIgnoredStructTable()
@@ -258,7 +262,7 @@ namespace EventViewer.Views.DARabbitMQ
             parameters.Add("AreaValue", areaValue);
 
             DataTable table = Proxy.GetDataTable(@"
-                SELECT CustomKey, IsManual, Code, StructName, StructIsNone, EventName, ImportFlag
+                SELECT CustomKey, IsManual, Code, StructName, StructIsNone, EventName, ImportFlag, SwapFlag, PlcBufferFlag
                 FROM DARABBITMQ_EventCustomization
                 WHERE AreaValue = @AreaValue
                 ORDER BY Id", parameters);
@@ -274,7 +278,9 @@ namespace EventViewer.Views.DARabbitMQ
                     StructName = ToNullableString(row["StructName"]),
                     StructIsNone = Proxy.ConvertToBoolean(row["StructIsNone"]),
                     EventName = ToNullableString(row["EventName"]),
-                    Import = row["ImportFlag"] == DBNull.Value ? (bool?)null : Proxy.ConvertToBoolean(row["ImportFlag"])
+                    Import = ToNullableBool(row["ImportFlag"]),
+                    Swap = ToNullableBool(row["SwapFlag"]),
+                    PlcBuffer = ToNullableBool(row["PlcBufferFlag"])
                 });
             }
 
@@ -291,14 +297,18 @@ namespace EventViewer.Views.DARabbitMQ
             parameters.Add("StructName", ToDbValue(item.StructName));
             parameters.Add("StructIsNone", item.StructIsNone ? 1 : 0);
             parameters.Add("EventName", ToDbValue(item.EventName));
-            parameters.Add("ImportFlag", item.Import.HasValue ? (object)(item.Import.Value ? 1 : 0) : DBNull.Value);
+            parameters.Add("ImportFlag", ToDbValue(item.Import));
+            parameters.Add("SwapFlag", ToDbValue(item.Swap));
+            parameters.Add("PlcBufferFlag", ToDbValue(item.PlcBuffer));
 
             Proxy.Execute(@"
                 INSERT INTO DARABBITMQ_EventCustomization (
-                    AreaValue, CustomKey, IsManual, Code, StructName, StructIsNone, EventName, ImportFlag
+                    AreaValue, CustomKey, IsManual, Code, StructName, StructIsNone, EventName, ImportFlag, SwapFlag,
+                    PlcBufferFlag
                 )
                 VALUES (
-                    @AreaValue, @CustomKey, @IsManual, @Code, @StructName, @StructIsNone, @EventName, @ImportFlag
+                    @AreaValue, @CustomKey, @IsManual, @Code, @StructName, @StructIsNone, @EventName, @ImportFlag,
+                    @SwapFlag, @PlcBufferFlag
                 )", parameters, trans);
         }
 
@@ -473,6 +483,16 @@ namespace EventViewer.Views.DARabbitMQ
         private static object ToDbValue(object value)
         {
             return value ?? DBNull.Value;
+        }
+
+        private static object ToDbValue(bool? value)
+        {
+            return value.HasValue ? (object)(value.Value ? 1 : 0) : DBNull.Value;
+        }
+
+        private bool? ToNullableBool(object value)
+        {
+            return value == null || value == DBNull.Value ? (bool?)null : Proxy.ConvertToBoolean(value);
         }
 
         private static string JoinList(IEnumerable<string> values)

@@ -105,6 +105,8 @@
     <Compile Include="Definitions\Merge\InconsistencyDetector.cs" />
     <Compile Include="Definitions\Merge\OrphanReassigner.cs" />
     <Compile Include="Definitions\Merge\SnapshotBuilder.cs" />
+    <Compile Include="Definitions\Plc\PlcDefaults.cs" />
+    <Compile Include="Definitions\Plc\PlcEnvelope.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Debug builds deploy the output into the brokers folder of the application. -->

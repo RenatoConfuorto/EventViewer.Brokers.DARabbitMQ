@@ -4,6 +4,7 @@ using System.Linq;
 using DARabbitMQ.Common.Definitions.Analysis;
 using DARabbitMQ.Common.Definitions.Assignment;
 using DARabbitMQ.Common.Definitions.Customizations;
+using DARabbitMQ.Common.Definitions.Plc;
 
 namespace DARabbitMQ.Common.Definitions.Merge
 {
@@ -104,6 +105,17 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 custom.Import = false;
                 changed = true;
             }
+            if (row.Swap != PlcDefaults.DefaultSwap(define.DefineName))
+            {
+                custom.Swap = row.Swap;
+                changed = true;
+            }
+            // The default of the PLC buffer follows the struct chosen now.
+            if (row.PlcBuffer != PlcDefaults.DefaultPlcBuffer(define.DefineName, chosen))
+            {
+                custom.PlcBuffer = row.PlcBuffer;
+                changed = true;
+            }
             return changed ? custom : null;
         }
 
@@ -118,7 +130,9 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 StructName = chosen,
                 StructIsNone = chosen == null,
                 EventName = row.EventName == null ? null : row.EventName.Trim(),
-                Import = row.Import
+                Import = row.Import,
+                Swap = row.Swap,
+                PlcBuffer = row.PlcBuffer
             };
         }
 
@@ -134,7 +148,9 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 StructName = source.StructName,
                 StructIsNone = source.StructIsNone,
                 EventName = source.EventName,
-                Import = source.Import
+                Import = source.Import,
+                Swap = source.Swap,
+                PlcBuffer = source.PlcBuffer
             };
         }
     }

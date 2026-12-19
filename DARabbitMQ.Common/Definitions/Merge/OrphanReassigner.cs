@@ -10,7 +10,7 @@ namespace DARabbitMQ.Common.Definitions.Merge
     /// <summary>
     /// Reassignment of an orphan customization (spec 6.8, ATT-002 Q20): the customization saved for a #define that no
     /// longer exists (e.g. a renamed #define) is moved onto another existing #define. The target row takes the
-    /// customized values of the orphan (struct choice or "none", event name, Import flag; values the orphan did not
+    /// customized values of the orphan (struct choice or "none", event name, Import, Swap and PLC buffer flags; values the orphan did not
     /// customize keep the current ones of the target), its origin, status and warnings are recomputed as by the
     /// merge, the orphan row is deleted and the inconsistencies are applied again. On confirm,
     /// <see cref="CustomizationExtractor"/> saves the values under the key of the target only.
@@ -76,6 +76,10 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 custom.EventName = moved.EventName;
             if (moved.Import.HasValue)
                 custom.Import = moved.Import;
+            if (moved.Swap.HasValue)
+                custom.Swap = moved.Swap;
+            if (moved.PlcBuffer.HasValue)
+                custom.PlcBuffer = moved.PlcBuffer;
             custom.Key = define.DefineName;
             custom.IsManual = false;
 
@@ -89,6 +93,9 @@ namespace DARabbitMQ.Common.Definitions.Merge
             target.SizeByPack = rebuilt.SizeByPack;
             target.TypeName = rebuilt.TypeName;
             target.Warnings = rebuilt.Warnings;
+            target.Swap = rebuilt.Swap;
+            target.PlcBuffer = rebuilt.PlcBuffer;
+            target.BufferDim = rebuilt.BufferDim;
             target.SavedCustomization = custom;
 
             orphan.IsDeleted = true;

@@ -68,6 +68,7 @@
     <Compile Include="Support\SampleAnalysis.cs" />
     <Compile Include="Support\StructBytes.cs" />
     <Compile Include="Support\TempDirectory.cs" />
+    <Compile Include="Support\PlcFixture.cs" />
   </ItemGroup>
   <ItemGroup Label="Parsing">
     <Compile Include="Parsing\DeclarationParserTests.cs" />
@@ -79,14 +80,17 @@
   </ItemGroup>
   <ItemGroup Label="Samples">
     <Compile Include="Samples\SampleGoldenTests.cs" />
+    <Compile Include="Samples\LiveSwapGoldenTests.cs" />
   </ItemGroup>
   <ItemGroup Label="Generation">
     <Compile Include="Generation\GeneratedAssemblyTests.cs" />
     <Compile Include="Generation\SampleLayoutCrossCheckTests.cs" />
+    <Compile Include="Generation\PlcEnvelopeTests.cs" />
   </ItemGroup>
   <ItemGroup Label="Merge">
     <Compile Include="Merge\EventAssignmentMergerTests.cs" />
     <Compile Include="Merge\OrphanReassignerTests.cs" />
+    <Compile Include="Merge\PlcFlagsMergeTests.cs" />
   </ItemGroup>
   <ItemGroup Label="Import">
     <Compile Include="Import\PackProposalBuilderTests.cs" />
@@ -96,6 +100,7 @@
     <Compile Include="Protocol\ConnectionInfoTests.cs" />
     <Compile Include="Protocol\MessageBufferFactoryTests.cs" />
     <Compile Include="Protocol\SendTests.cs" />
+    <Compile Include="Protocol\SwapMapTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\Material\Samples\EVN_DEFS.h">
@@ -104,6 +109,12 @@
     </Content>
     <Content Include="..\Material\Samples\COM_DEFS.h">
       <Link>Samples\COM_DEFS.h</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Samples\Live\1140_L1L2_IDENTIF_MSG.hex">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Samples\Live\1540_L2L1_IDENTIF_DATA.hex">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

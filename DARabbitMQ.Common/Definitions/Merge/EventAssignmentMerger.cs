@@ -4,6 +4,7 @@ using System.Linq;
 using DARabbitMQ.Common.Definitions.Analysis;
 using DARabbitMQ.Common.Definitions.Assignment;
 using DARabbitMQ.Common.Definitions.Customizations;
+using DARabbitMQ.Common.Definitions.Plc;
 
 namespace DARabbitMQ.Common.Definitions.Merge
 {
@@ -94,10 +95,17 @@ namespace DARabbitMQ.Common.Definitions.Merge
                     : define.DefineName,
                 Origin = overrideDiffers ? CodeLinkOrigin.Manual : (auto == null ? CodeLinkOrigin.None : define.Origin),
                 IsManual = false,
-                SavedCustomization = custom
+                SavedCustomization = custom,
+                Swap = custom != null && custom.Swap.HasValue
+                    ? custom.Swap.Value
+                    : PlcDefaults.DefaultSwap(define.DefineName),
+                PlcBuffer = custom != null && custom.PlcBuffer.HasValue
+                    ? custom.PlcBuffer.Value
+                    : PlcDefaults.DefaultPlcBuffer(define.DefineName, chosen),
+                BufferDim = define.BufferDim
             };
             row.TypeName = EventTypeNaming.GetTypeName(row);
-            row.SizeByPack = SizeOf(chosen, structs);
+            row.SizeByPack = SizeOf(chosen, structs, row.PlcBuffer, row.BufferDim);
 
             StructDefinition chosenStruct = Find(chosen, structs);
             SnapshotEntry snap;
@@ -165,10 +173,14 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 Origin = hasOverride ? CodeLinkOrigin.Manual : CodeLinkOrigin.None,
                 IsManual = false,
                 MergeStatus = EventRowStatus.Orphan,
-                SavedCustomization = custom
+                SavedCustomization = custom,
+                Swap = custom.Swap.HasValue ? custom.Swap.Value : PlcDefaults.DefaultSwap(custom.Key),
+                PlcBuffer = custom.PlcBuffer.HasValue
+                    ? custom.PlcBuffer.Value
+                    : PlcDefaults.DefaultPlcBuffer(custom.Key, chosen)
             };
             row.TypeName = EventTypeNaming.GetTypeName(row);
-            row.SizeByPack = SizeOf(chosen, structs);
+            row.SizeByPack = SizeOf(chosen, structs, row.PlcBuffer, row.BufferDim);
             return row;
         }
 
@@ -187,10 +199,12 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 EventName = custom.EventName,
                 Origin = CodeLinkOrigin.Manual,
                 IsManual = true,
-                SavedCustomization = custom
+                SavedCustomization = custom,
+                Swap = custom.Swap.HasValue && custom.Swap.Value,
+                PlcBuffer = custom.PlcBuffer.HasValue && custom.PlcBuffer.Value
             };
             row.TypeName = EventTypeNaming.GetTypeName(row);
-            row.SizeByPack = SizeOf(chosen, structs);
+            row.SizeByPack = SizeOf(chosen, structs, row.PlcBuffer, row.BufferDim);
 
             StructDefinition chosenStruct = Find(chosen, structs);
             SnapshotEntry snap;
@@ -294,12 +308,13 @@ namespace DARabbitMQ.Common.Definitions.Merge
             return name != null && structs.TryGetValue(name, out s) ? s : null;
         }
 
-        private static Dictionary<int, int> SizeOf(string name, Dictionary<string, StructDefinition> structs)
+        /// <summary>
+        /// Size by Pack of the event: the PLC buffer envelope when <paramref name="plcBuffer"/>, otherwise the struct.
+        /// </summary>
+        private static Dictionary<int, int> SizeOf(string name, Dictionary<string, StructDefinition> structs,
+            bool plcBuffer, int? bufferDim)
         {
-            StructDefinition s = Find(name, structs);
-            return s == null || s.SizeByPack == null
-                ? new Dictionary<int, int>()
-                : new Dictionary<int, int>(s.SizeByPack);
+            return PlcEnvelope.EventSizeByPack(Find(name, structs), plcBuffer, bufferDim);
         }
 
         private static string Empty(string value)
