@@ -39,7 +39,8 @@ namespace Library_DARabbitMQ.Protocol
 
                 if (catalog.TryGetType(code, out Type messageType))
                 {
-                    DecodeResult result = _codec.Decode(payload, messageType);
+                    // PLC byte order (ATT-007): the RawMessage of a failure keeps the original bytes
+                    DecodeResult result = _codec.Decode(payload, messageType, catalog.IsSwapped(code));
                     if (result.Success)
                     {
                         message = result.Message;

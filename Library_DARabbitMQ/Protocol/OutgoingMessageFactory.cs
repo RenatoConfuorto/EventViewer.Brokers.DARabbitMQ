@@ -52,7 +52,7 @@ namespace Library_DARabbitMQ.Protocol
                 Code = code,
                 Group = GroupOrDefault(host),
                 PlcId = String.Empty,
-                Payload = _codec.Encode(buffer.Message)
+                Payload = _codec.Encode(buffer.Message, catalog.IsSwapped(code))
             };
         }
 
@@ -85,7 +85,8 @@ namespace Library_DARabbitMQ.Protocol
         /// <summary>
         /// Message not decoded (<see cref="RawMessage"/>).
         /// </summary>
-        // User decision (ATT-004): the original payload bytes are re-published with its own code and group (the host of
+        // User decision (ATT-004): the original payload bytes are re-published (never swapped: a RawMessage keeps the
+        // bytes as received, ATT-007) with its own code and group (the host of
         // the buffer, then the default group, when the raw message has no group).
         private static OutgoingMessage CreateFromRaw(RawMessage raw, string host)
         {

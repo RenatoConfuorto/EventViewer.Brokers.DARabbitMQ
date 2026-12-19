@@ -61,5 +61,11 @@ namespace DARabbitMQ.Common.Constants
         /// Constant int: the Pack used to generate the structs.
         /// </summary>
         public static string PackConst(string area) => "PACK_" + SanitizeArea(area);
+
+        /// <summary>
+        /// Static field HashSet&lt;string&gt;: codes of the events in PLC byte order (ATT-007), swapped on receive
+        /// before decoding and on send after encoding. Absent in older assemblies: no code is swapped.
+        /// </summary>
+        public static string SwapField(string area) => "SWAP_" + SanitizeArea(area);
     }
 }

@@ -135,6 +135,20 @@ tipicamente 1252 come il PWS — analisi `04-Formati-binari.md` §1). Casi parti
 - **Lunghezza payload diversa dalla struct**: payload più corto → riempire con zeri e loggare un avviso; più lungo →
   decodificare i primi N byte e avvisare. Mai eccezione che interrompa il callback.
 - Le definizioni sono ricercate per `Code`, con l'associazione codice ↔ tipo dell'assembly generato (§6).
+- **Ordine dei byte PLC** (deciso, ATT-006/ATT-007). I messaggi L1L2/L2L1 arrivano nell'ordine del PLC: valori a 16 bit
+  nativi, valori a 32 bit (`int`, `uint`, `float`, anche negli array) con le due metà da 16 bit scambiate, stringhe
+  `char` con i byte scambiati a coppie (un byte finale dispari resta invariato). Per i 64 bit (`long`, `double`) si
+  inverte l'ordine delle quattro parole da 16 bit (ipotesi: nessun campione reale). Il flag «Swap» è per evento
+  (default attivo per i `#define` `L1L2_` e `L2L1_`); la conversione usa la disposizione del tipo generato (mappa per
+  tipo, calcolata una volta) e si applica in ricezione prima della decodifica e in invio dopo la codifica. Un evento
+  senza struct con «Swap» attivo arriva come `RawMessage` con i byte originali, non convertiti. L'assembly generato
+  elenca i codici convertiti in `SWAP_<area>` (assente negli assembly precedenti: nessuna conversione).
+- **Buffer PLC L1L2** (deciso, ATT-007). Il mittente (`TRK_build_buffer`) invia 6 `WORD` di intestazione
+  (`ChangeCounter`, `BufferPointer`, `BufferMaxElem`, poi codice servizio, opcode, opdata → `Spare1..3`), N elementi
+  della struct e una `WORD` finale (`ChangeCounterBottom`): 12 + N·dimensione + 2 byte a `Pack = 1`. N è il valore di
+  `#define <DEFINE>_DIM`, altrimenti 1. Con il flag «Buffer PLC» (default attivo per gli eventi `L1L2_` con struct) il
+  tipo generato è questo involucro, con la struct come tipo annidato (`Items`, array di N elementi). Le struct L2L1
+  contengono già intestazione e coda: nessun involucro.
 
 ## 6. Definizioni messaggi: parser `.h` / `.cpp`
 
@@ -265,7 +279,9 @@ La popup non compare se non manca nulla. Un `#define` senza struct non è una «
 | Nome evento | **sempre modificabile**; default = nome del `#define`, da inserire per gli eventi senza `#define` |
 | Origine | commento / nome / manuale / nessuna |
 | Stato | nuovo, modificato, invariato, orfano (§6.8), conflitto di codice |
-| Dimensione | byte calcolati, utile per confrontarli con un messaggio reale |
+| Swap | ordine dei byte PLC (§5); comandi «Swap all on/off» su tutte le righe, filtri ignorati |
+| Buffer PLC | involucro L1L2 (§5), attivo solo con una struct |
+| Dimensione | byte calcolati (dell'involucro se «Buffer PLC»), utile per confrontarli con un messaggio reale |
 
 **Struct non assegnate** (elenco separato): per ognuna si può **creare un evento** (inserendo codice e nome, entrambi
 obbligatori: senza codice il messaggio non è riconoscibile) oppure **ignorarla** (residui di progetti precedenti). Le
@@ -295,7 +311,7 @@ registrazioni `BinaryFormatter`, che identificano il tipo per nome. Un evento co
 
 Le scelte manuali sono salvate **per area** nel database (`DARabbitMQDbManager`) e riapplicate a ogni importazione:
 
-- assegnazione struct (anche «nessuna»), nome evento e flag «Importa»;
+- assegnazione struct (anche «nessuna»), nome evento e flag «Importa», «Swap» e «Buffer PLC»;
 - eventi creati a mano (struct, codice, nome);
 - struct ignorate;
 - costanti e tipi definiti a mano (§6.6).

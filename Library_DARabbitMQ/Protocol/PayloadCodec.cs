@@ -16,9 +16,11 @@ namespace Library_DARabbitMQ.Protocol
         private readonly ConcurrentDictionary<string, bool> _lengthMismatchReported = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
 
         /// <summary>
-        /// Decodes <paramref name="payload"/> into an instance of <paramref name="messageType"/>.
+        /// Decodes <paramref name="payload"/> into an instance of <paramref name="messageType"/>. With
+        /// <paramref name="swap"/> the payload is in PLC byte order (ATT-007): a converted copy is decoded (see
+        /// <see cref="SwapMap"/>), the argument is not changed.
         /// </summary>
-        public DecodeResult Decode(byte[] payload, Type messageType)
+        public DecodeResult Decode(byte[] payload, Type messageType, bool swap = false)
         {
             if (messageType == null)
                 return DecodeResult.Failed(RawMessageReason.NoDefinition, "No message type");
@@ -30,6 +32,9 @@ namespace Library_DARabbitMQ.Protocol
                 if (!HasStructLength(payload, size, messageType))
                     return DecodeResult.Failed(RawMessageReason.LengthMismatch,
                         $"Payload of {payload.Length} bytes, {messageType.Name} is {size} bytes");
+
+                if (swap)
+                    payload = SwapMap.For(messageType).ApplyToCopy(payload);
 
                 GCHandle handle = GCHandle.Alloc(payload, GCHandleType.Pinned);
                 try
@@ -70,9 +75,10 @@ namespace Library_DARabbitMQ.Protocol
 
         /// <summary>
         /// Encodes a struct with the same layout used to decode it. Null <c>ByValArray</c> arrays (also nested) are
-        /// encoded as zeros: the instance of the caller is not changed (see <see cref="MarshalSafeCopier"/>).
+        /// encoded as zeros: the instance of the caller is not changed (see <see cref="MarshalSafeCopier"/>). With
+        /// <paramref name="swap"/> the bytes are converted to PLC byte order after encoding (ATT-007).
         /// </summary>
-        public byte[] Encode(object message)
+        public byte[] Encode(object message, bool swap = false)
         {
             if (message == null)
                 throw new ArgumentNullException(nameof(message));
@@ -98,6 +104,8 @@ namespace Library_DARabbitMQ.Protocol
             {
                 Marshal.FreeHGlobal(ptr);
             }
+            if (swap)
+                SwapMap.For(type).Apply(buffer);
             return buffer;
         }
     }

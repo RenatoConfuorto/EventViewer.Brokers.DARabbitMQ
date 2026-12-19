@@ -39,5 +39,11 @@ namespace DARabbitMQ.Common.Definitions.Analysis
         /// Rule that produced the automatic link.
         /// </summary>
         public CodeLinkOrigin Origin { get; set; }
+
+        /// <summary>
+        /// Value of the #define &lt;DefineName&gt;_DIM (number of items of the PLC buffer, ATT-007), null when the
+        /// #define is absent or is not a positive integer constant.
+        /// </summary>
+        public int? BufferDim { get; set; }
     }
 }

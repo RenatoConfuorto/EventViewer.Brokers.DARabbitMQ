@@ -80,5 +80,22 @@ namespace DARabbitMQ.Common.Definitions.Assignment
         /// Saved customization applied to the row, null when none (kept for orphan rows).
         /// </summary>
         public EventCustomization SavedCustomization { get; set; }
+
+        /// <summary>
+        /// True when the payload is in PLC byte order (ATT-007): swapped on receive before decoding, on send after
+        /// encoding.
+        /// </summary>
+        public bool Swap { get; set; }
+
+        /// <summary>
+        /// True when the event type is the L1L2 PLC buffer envelope (ATT-007): header, N items of the struct,
+        /// trailer. It has an effect only when a struct is assigned.
+        /// </summary>
+        public bool PlcBuffer { get; set; }
+
+        /// <summary>
+        /// Value of the #define &lt;DefineName&gt;_DIM (number of items of the PLC buffer), null when absent (1 item).
+        /// </summary>
+        public int? BufferDim { get; set; }
     }
 }

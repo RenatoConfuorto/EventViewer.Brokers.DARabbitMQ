@@ -11,6 +11,7 @@ using DARabbitMQ.Common.Definitions.Assignment;
 using DARabbitMQ.Common.Definitions.Customizations;
 using DARabbitMQ.Common.Definitions.Import;
 using DARabbitMQ.Common.Definitions.Merge;
+using DARabbitMQ.Common.Definitions.Plc;
 
 using EventViewer.Contract.Helpers;
 using EventViewer.Contract.Logging;
@@ -27,7 +28,8 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
     /// "Event assignment" popup (design document §6.7, §6.8). It shows the events merged from the analysis, the saved
     /// customizations and the snapshot (<see cref="EventAssignmentMerger"/>), lets the user edit them, create events
     /// from unassigned structs, ignore structs, delete or reassign orphan customizations and choose the Pack; the
-    /// inconsistencies are recomputed after every edit and block the confirmation. On confirm it saves the
+    /// inconsistencies are recomputed after every edit and block the confirmation. The Swap and PLC buffer flags
+    /// (ATT-007) are edited per row; "Swap all on/off" act on every row of the popup, filters ignored. On confirm it saves the
     /// customizations (settings and manual definitions included) in one transaction and returns the
     /// <see cref="GenerationPlan"/>; on cancel nothing is saved.
     /// </summary>
@@ -38,7 +40,7 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
         private static readonly HashSet<string> EditableProperties = new HashSet<string>
         {
             nameof(EventRowEntity.Import), nameof(EventRowEntity.Code), nameof(EventRowEntity.StructChoice),
-            nameof(EventRowEntity.EventName)
+            nameof(EventRowEntity.EventName), nameof(EventRowEntity.Swap), nameof(EventRowEntity.PlcBuffer)
         };
 
         private string _area;
@@ -246,6 +248,8 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
         public RelayCommand ReassignCommand { get; private set; }
         public RelayCommand CreateEventCommand { get; private set; }
         public RelayCommand ClearFiltersCommand { get; private set; }
+        public RelayCommand SwapAllOnCommand { get; private set; }
+        public RelayCommand SwapAllOffCommand { get; private set; }
         #endregion
 
         #region Override Methods
@@ -276,6 +280,8 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
                 o => CanReassignSelected && SelectedReassignTarget != null);
             CreateEventCommand = new RelayCommand(CreateEventCommandExecute, o => SelectedUnassigned != null);
             ClearFiltersCommand = new RelayCommand(ClearFiltersCommandExecute);
+            SwapAllOnCommand = new RelayCommand(o => SetSwapOnAllRows(true), o => _model != null);
+            SwapAllOffCommand = new RelayCommand(o => SetSwapOnAllRows(false), o => _model != null);
         }
 
         protected override void OnInitialized()
@@ -300,6 +306,8 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
             DeleteRowCommand?.RaiseCanExecuteChanged();
             ReassignCommand?.RaiseCanExecuteChanged();
             CreateEventCommand?.RaiseCanExecuteChanged();
+            SwapAllOnCommand?.RaiseCanExecuteChanged();
+            SwapAllOffCommand?.RaiseCanExecuteChanged();
             OkCommand?.RaiseCanExecuteChanged();
         }
 
@@ -439,6 +447,8 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
             EventRow row = entity.Row;
             if (e.PropertyName == nameof(EventRowEntity.StructChoice))
                 ApplyStructChoice(row);
+            else if (e.PropertyName == nameof(EventRowEntity.PlcBuffer))
+                ApplySize(row);
             row.TypeName = EventTypeNaming.GetTypeName(row);
             Recompute();
         }
@@ -448,11 +458,7 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
         /// </summary>
         private void ApplyStructChoice(EventRow row)
         {
-            StructDefinition chosen;
-            row.SizeByPack = row.StructName != null && _structs.TryGetValue(row.StructName, out chosen) &&
-                             chosen.SizeByPack != null
-                ? new Dictionary<int, int>(chosen.SizeByPack)
-                : new Dictionary<int, int>();
+            ApplySize(row);
 
             if (row.IsManual || row.DefineName == null || !_defines.TryGetValue(row.DefineName, out EventDefine define))
                 return;
@@ -469,6 +475,38 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
                         row.StructName ?? "none", auto ?? "none")
                 });
             }
+        }
+
+        /// <summary>
+        /// Size of the event: the struct, or its PLC buffer envelope (ATT-007).
+        /// </summary>
+        private void ApplySize(EventRow row)
+        {
+            StructDefinition chosen = null;
+            if (row.StructName != null)
+                _structs.TryGetValue(row.StructName, out chosen);
+            row.SizeByPack = PlcEnvelope.EventSizeByPack(chosen, row.PlcBuffer, row.BufferDim);
+        }
+
+        /// <summary>
+        /// "Swap all on" / "Swap all off": every row of the popup, also the ones hidden by the filters (documented
+        /// choice, ATT-007).
+        /// </summary>
+        private void SetSwapOnAllRows(bool value)
+        {
+            if (_model == null)
+                return;
+            _updating = true;
+            try
+            {
+                foreach (EventRowEntity row in Rows)
+                    row.Swap = value;
+            }
+            finally
+            {
+                _updating = false;
+            }
+            Recompute(true);
         }
 
         /// <summary>

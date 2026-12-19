@@ -99,6 +99,9 @@
     <Compile Include="Protocol\PayloadCodec.cs" />
     <Compile Include="Protocol\RawMessage.cs" />
     <Compile Include="Protocol\RawMessageReason.cs" />
+    <Compile Include="Protocol\SwapKind.cs" />
+    <Compile Include="Protocol\SwapMap.cs" />
+    <Compile Include="Protocol\SwapOperation.cs" />
   </ItemGroup>
   <!-- Sources of the Parsing folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Parsing">
