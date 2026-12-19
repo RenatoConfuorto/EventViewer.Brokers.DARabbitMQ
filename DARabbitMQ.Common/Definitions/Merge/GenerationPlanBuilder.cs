@@ -60,7 +60,7 @@ namespace DARabbitMQ.Common.Definitions.Merge
 
             foreach (EventRow row in edited.Events.Where(InconsistencyDetector.IsChecked))
             {
-                // Orphan customization of a #define no longer in the sources: nothing to generate (ATT-002).
+                // Orphan customization of a #define no longer in the sources: nothing to generate.
                 if (!row.IsManual && (row.DefineName == null || !defines.Contains(row.DefineName)))
                     continue;
 

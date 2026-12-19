@@ -56,8 +56,9 @@ namespace DARabbitMQ.Common.Definitions.Merge
                     }
                     else
                     {
-                        // ATT-002: orphan customization (its #define no longer exists). Preserved unchanged until the
-                        // user deletes it (IsDeleted); reassignment semantics pending user decision.
+                        // Orphan customization (its #define no longer exists): preserved unchanged until the user
+                        // deletes the row (IsDeleted) or reassigns it to another #define (OrphanReassigner, ATT-002),
+                        // which deletes the orphan row and moves its values onto the target row.
                         custom = Clone(row.SavedCustomization);
                     }
                 }
@@ -77,7 +78,7 @@ namespace DARabbitMQ.Common.Definitions.Merge
             return result;
         }
 
-        private static EventCustomization ExtractDefine(EventRow row, EventDefine define)
+        internal static EventCustomization ExtractDefine(EventRow row, EventDefine define)
         {
             string auto = string.IsNullOrWhiteSpace(define.AutoStructName) ? null : define.AutoStructName;
             string chosen = string.IsNullOrWhiteSpace(row.StructName) ? null : row.StructName;

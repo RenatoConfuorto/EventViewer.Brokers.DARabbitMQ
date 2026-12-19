@@ -64,6 +64,17 @@ namespace DARabbitMQ.Common.Definitions.Merge
             return model;
         }
 
+        /// <summary>
+        /// Builds the row of a #define of <paramref name="analysis"/> with the given customization, as
+        /// <see cref="Merge"/> does (used by <see cref="OrphanReassigner"/>).
+        /// </summary>
+        internal static EventRow BuildDefineRow(EventDefine define, EventCustomization custom, AnalysisResult analysis,
+            ImportSnapshot previous)
+        {
+            return BuildDefineRow(define, custom, IndexStructs(analysis),
+                IndexSnapshot(previous, SnapshotEntryKind.Event));
+        }
+
         private static EventRow BuildDefineRow(EventDefine define, EventCustomization custom,
             Dictionary<string, StructDefinition> structs, Dictionary<string, SnapshotEntry> snapEvents)
         {
@@ -142,8 +153,8 @@ namespace DARabbitMQ.Common.Definitions.Merge
                 ? (custom.StructIsNone ? null : custom.StructName)
                 : (snap == null || string.IsNullOrWhiteSpace(snap.AutoStructName) ? null : snap.AutoStructName);
 
-            // ATT-002: how an orphan is "reassigned" is pending a user decision; the row only shows the customization,
-            // is not imported (no #define, so no code) and the customization is preserved unless the row is deleted.
+            // The row only shows the customization and is not imported (no #define, so no code). The customization is
+            // preserved until the user deletes the row or reassigns it to another #define (OrphanReassigner, ATT-002).
             var row = new EventRow
             {
                 Import = false,
