@@ -1,4 +1,9 @@
+using DARabbitMQ.Common.Constants;
+
+using EventViewer.Views.DARabbitMQ.ViewModels;
+
 using WPF_Core.Dependency;
+using WPF_Core.Interfaces.ViewModels;
 
 namespace EventViewer.Views.DARabbitMQ
 {
@@ -6,7 +11,10 @@ namespace EventViewer.Views.DARabbitMQ
     {
         public override void InjectDependencies()
         {
-            // The import popups (design document §8) are registered here.
+            // Import popups (design document §8), opened by the broker library through ViewHelper.OpenPopupDialog.
+            AddDependency<IPopupViewModelBase, ImportDefinitionsViewModel>(DARabbitMQViewNames.ImportDefinitionsView);
+            AddDependency<IPopupViewModelBase, MissingDefinitionsViewModel>(DARabbitMQViewNames.MissingDefinitionsView);
+            AddDependency<IPopupViewModelBase, EventAssignmentViewModel>(DARabbitMQViewNames.EventAssignmentView);
         }
     }
 }
