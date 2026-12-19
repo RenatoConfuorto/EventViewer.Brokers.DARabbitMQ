@@ -23,7 +23,7 @@ namespace DARabbitMQ.Common.Definitions.Analysis
         public string TypeName { get; set; }
 
         /// <summary>
-        /// Array dimensions (empty for scalars; flattened by the generator).
+        /// Array dimensions (empty for scalars; the generator splits multi-dimensional arrays into one member per row, as DAMS).
         /// </summary>
         public List<int> Dimensions { get; set; } = new List<int>();
 
