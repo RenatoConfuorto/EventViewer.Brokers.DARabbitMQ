@@ -34,6 +34,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
+    <Reference Include="System.Core" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Constants\DARabbitMQCnst.cs" />
@@ -92,6 +93,13 @@
   </ItemGroup>
   <!-- Sources of the Merge folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Merge">
+    <Compile Include="Definitions\Merge\CustomizationExtractor.cs" />
+    <Compile Include="Definitions\Merge\EventAssignmentMerger.cs" />
+    <Compile Include="Definitions\Merge\EventCodeHelper.cs" />
+    <Compile Include="Definitions\Merge\EventTypeNaming.cs" />
+    <Compile Include="Definitions\Merge\GenerationPlanBuilder.cs" />
+    <Compile Include="Definitions\Merge\InconsistencyDetector.cs" />
+    <Compile Include="Definitions\Merge\SnapshotBuilder.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Debug builds deploy the output into the brokers folder of the application. -->
