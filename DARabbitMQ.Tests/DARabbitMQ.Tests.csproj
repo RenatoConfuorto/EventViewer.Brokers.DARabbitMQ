@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <!-- Unit tests of Library_DARabbitMQ and DARabbitMQ.Common (xunit, run with vstest.console.exe).
+       Unlike the other projects it uses PackageReference (test packages only) and it deploys nothing: no post-build
+       copy to the Brokers_Debug folder. The tests never touch the network, RabbitMQ or Documents\EventViewer. -->
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{4D48D923-1157-446B-A089-4684066F7810}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>DARabbitMQ.Tests</RootNamespace>
+    <AssemblyName>DARabbitMQ.Tests</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <LangVersion>7.3</LangVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Copied to the output (Private=True): the tests run outside the application. -->
+    <Reference Include="EventViewer.Contract">
+      <HintPath>..\Assemblies\EventViewer\EventViewer.Contract.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="netstandard" />
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Support">
+    <Compile Include="Support\ComDefs_TEST.cs" />
+    <Compile Include="Support\FakeTransport.cs" />
+    <Compile Include="Support\HeaderFixture.cs" />
+    <Compile Include="Support\LogCapture.cs" />
+    <Compile Include="Support\NotInCatalog.cs" />
+    <Compile Include="Support\SampleAnalysis.cs" />
+    <Compile Include="Support\StructBytes.cs" />
+    <Compile Include="Support\TempDirectory.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Parsing">
+    <Compile Include="Parsing\DeclarationParserTests.cs" />
+    <Compile Include="Parsing\DuplicateStructTests.cs" />
+    <Compile Include="Parsing\ExpressionEvaluatorTests.cs" />
+    <Compile Include="Parsing\PreprocessorTests.cs" />
+    <Compile Include="Parsing\TokenizerTests.cs" />
+    <Compile Include="Parsing\VcxprojAlignmentReaderTests.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Samples">
+    <Compile Include="Samples\SampleGoldenTests.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Generation">
+    <Compile Include="Generation\GeneratedAssemblyTests.cs" />
+    <Compile Include="Generation\SampleLayoutCrossCheckTests.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Merge">
+    <Compile Include="Merge\EventAssignmentMergerTests.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Protocol">
+    <Compile Include="Protocol\BrokerServiceTests.cs" />
+    <Compile Include="Protocol\ConnectionInfoTests.cs" />
+    <Compile Include="Protocol\MessageBufferFactoryTests.cs" />
+    <Compile Include="Protocol\SendTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\Material\Samples\EVN_DEFS.h">
+      <Link>Samples\EVN_DEFS.h</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\Material\Samples\COM_DEFS.h">
+      <Link>Samples\COM_DEFS.h</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DARabbitMQ.Common\DARabbitMQ.Common.csproj">
+      <Project>{20C25C44-CB4C-4C08-88BB-4133D3D52A59}</Project>
+      <Name>DARabbitMQ.Common</Name>
+    </ProjectReference>
+    <ProjectReference Include="..\Library_DARabbitMQ\Library_DARabbitMQ.csproj">
+      <Project>{0C857FB5-B7BA-49F4-9023-822DA78EC76E}</Project>
+      <Name>Library_DARabbitMQ</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
