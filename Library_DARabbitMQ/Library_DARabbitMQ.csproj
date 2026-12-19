@@ -62,7 +62,6 @@
     <Reference Include="netstandard" />
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.Configuration" />
-    <Reference Include="PresentationFramework" />
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
@@ -149,6 +148,9 @@
   </ItemGroup>
   <!-- Sources of the Import folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Import">
+    <Compile Include="Import\ApplicationImportHost.cs" />
+    <Compile Include="Import\DefinitionImportWorkflow.cs" />
+    <Compile Include="Import\IImportHost.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

@@ -2,74 +2,56 @@ using EventViewer.Contract.Broker.Interfaces.Features;
 using EventViewer.Contract.Helpers;
 using EventViewer.Contract.Logging;
 
-using Microsoft.Win32;
+using Library_DARabbitMQ.Import;
 
 using System;
-using System.Threading.Tasks;
 
 namespace Library_DARabbitMQ
 {
     /// <summary>
-    /// Generates the message definitions of an area from a file chosen by the user. It reports its
-    /// progress through the three events, so the application can show a progress bar.
-    /// The generated assembly must be written to <c>PathHelper.GetMessageDefFileName(area)</c> and must
-    /// expose the <c>ComDefs_&lt;area&gt;</c> class described in <see cref="DARabbitMQBrokerService.GetMessageDefinitions"/>.
-    /// A broker that cannot generate definitions simply does not provide this class.
+    /// Generates the message definitions of an area from the C headers of the DA project (design document §6.5).
+    /// The application calls it on the UI thread while disconnected; the dialogs are the popups of the views module,
+    /// opened by name through <see cref="DefinitionImportWorkflow"/>. The generated assembly is written to
+    /// <c>PathHelper.GetMessageDefFileName(area)</c> and exposes the <c>ComDefs_&lt;area&gt;</c> class described in
+    /// <see cref="DARabbitMQBrokerService.GetMessageDefinitions"/>. The application loads the new definitions only
+    /// after a restart (the summary popup says so).
     /// </summary>
     public class DARabbitMQMessageDefinitionsUpdater : IMessageDefinitionUpdater
     {
+        // Required by IProgressReporter: the progress is shown by the wait windows of the workflow instead.
+#pragma warning disable CS0067
         public event EventHandler<int> ProgressInitialized;
         public event EventHandler<int> ProgressChanged;
+#pragma warning restore CS0067
         public event EventHandler ProgressCompleted;
 
+        /// <summary>
+        /// Runs the import; false when the user cancels or the generation fails.
+        /// </summary>
         public bool UpdateMessageDefinition(string area)
         {
-            var ofg = new OpenFileDialog();
-
-            // ShowDialog() must be called once: calling it again would open a second dialog.
-            if (ofg.ShowDialog() != true)
+            string target = PathHelper.GetMessageDefFileName(area);
+            try
             {
-                Logger_Manager.LogDebug($"Message definitions update on Area <{area}> cancelled by the user");
-                return false;
-            }
-            string sFileName = ofg.FileName;
-
-            if (string.IsNullOrEmpty(sFileName))
-            {
-                Logger_Manager.LogDebug($"Message definitions update: No file selected");
-                return false;
-            }
-
-            if (Utils.IsFileLocked(PathHelper.GetMessageDefFileName(area)))
-            {
-                Logger_Manager.LogWarn($"Definition file for Area <{area}> is locked by another process, update aborted");
-                MessageViewHelper.ShowMessage("Definition file is locked by another process, impossible to update", "");
-            }
-            else
-            {
-                Logger_Manager.LogInfo($"Selected file to update messages on Area <{area}>: {sFileName}");
-
-                Task.Run(() =>
+                if (Utils.IsFileLocked(target))
                 {
-                    try
-                    {
-                        // TODO: read the file and generate the definitions assembly for the area.
-                        // Call ProgressInitialized?.Invoke(this, total) once the amount of work is known and
-                        // ProgressChanged?.Invoke(this, done) while working.
-                        throw new NotImplementedException("DARabbitMQMessageDefinitionsUpdater is not implemented.");
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageViewHelper.ShowException(ex, "Error while updating the message definitions");
-                    }
-                    finally
-                    {
-                        ProgressCompleted?.Invoke(this, EventArgs.Empty);
-                    }
-                });
-            }
+                    Logger_Manager.LogWarn($"Definition file for Area <{area}> is locked by another process, update aborted");
+                    MessageViewHelper.ShowMessage("Definition file is locked by another process, impossible to update", "");
+                    return false;
+                }
 
-            return true;
+                return new DefinitionImportWorkflow().Run(area, target);
+            }
+            catch (Exception ex)
+            {
+                Logger_Manager.LogException(ex);
+                MessageViewHelper.ShowException(ex, "Error while updating the message definitions");
+                return false;
+            }
+            finally
+            {
+                ProgressCompleted?.Invoke(this, EventArgs.Empty);
+            }
         }
     }
 }
