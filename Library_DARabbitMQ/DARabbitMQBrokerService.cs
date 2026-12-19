@@ -1,56 +1,54 @@
-using EventViewer.Contract.Broker;
+using DARabbitMQ.Common.Constants;
+
 using EventViewer.Contract.Broker.Interfaces;
 using EventViewer.Contract.Broker.Interfaces.Features;
-using EventViewer.Contract.Constants;
 using EventViewer.Contract.Helpers;
 using EventViewer.Contract.Logging;
 using EventViewer.Contract.Models;
 
-using DARabbitMQ.Common.Constants;
-
+using Library_DARabbitMQ.Protocol;
 using Library_DARabbitMQ.Transport;
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 
 namespace Library_DARabbitMQ
 {
     /// <summary>
-    /// Broker service of the DARabbitMQ broker: the starting point of a new broker.
-    /// It already implements the whole set of optional features (messages configuration popup, message
-    /// definitions, simulation messages loading, simulation, grouping, recording, compare) and the
-    /// connection / subscription flow. Everything that depends on the real transport is marked with
-    /// <c>TODO</c>: connect, subscribe, send and the reception callback.
-    /// Remove the interfaces of the features the broker does not offer.
+    /// Broker service of the DARabbitMQ broker: it receives the whole traffic of a middleware domain through a single
+    /// binding (<c>&lt;Domain&gt;.#</c>) and decodes the payloads with the definitions of the area (design document §3-5).
+    /// No manual subscription and no file loading for the simulation (design document §2).
     /// </summary>
     public class DARabbitMQBrokerService : IBrokerService
-        , IMessageConfigurationService
         , IDictionaryDefinitions
-        , ISimulationMessagesLoader
         , ISimulator
         , IGrouping
         , IRecording
         , IMessageCompare
     {
-        /// <summary>
-        /// Time <see cref="Connect"/> waits for the first connection (design document §4.4, P7).
-        /// </summary>
-        private static readonly TimeSpan CONNECT_TIMEOUT = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan CONNECT_TIMEOUT = TimeSpan.FromMilliseconds(DARabbitMQCnst.CONNECT_TIMEOUT_MS);
 
-        private DARabbitMQTransport _transport;
+        private readonly Func<IMiddlewareTransport> _transportFactory;
+        private readonly MessageBufferFactory _bufferFactory;
+        private readonly object _sync = new object();
 
+        private IMiddlewareTransport _transport;
+        private DefinitionCatalog _catalog = DefinitionCatalog.Empty;
         private string _area;
+        private volatile bool _isConnected;
+        // True after a drop of the connection while connected, until it is restored
+        private volatile bool _connectionLost;
 
-        /// <summary>
-        /// Message type -> message name, built from the definitions of the area when connecting.
-        /// </summary>
-        private static Dictionary<Type, string> messagesList = new Dictionary<Type, string>();
+        public bool IsConnected
+        {
+            get => _isConnected;
+            private set => _isConnected = value;
+        }
 
-        public List<IMessageConfiguration> SubscribedMessages { get; private set; } = new List<IMessageConfiguration>();
-
-        public bool IsConnected { get; private set; }
         public Assembly[] MessagesDefinitions { get; private set; }
 
         public event EventHandler<MessageBuffer> MessageReceived;
@@ -58,93 +56,149 @@ namespace Library_DARabbitMQ
         public event EventHandler ConnectionUp;
 
         /// <summary>
-        /// Initializes the service. Create the client of the transport here, without connecting it.
+        /// Initializes the service, without connecting.
         /// </summary>
         public DARabbitMQBrokerService()
+            : this(() => new DARabbitMQTransport())
         {
-            // TODO: create the client and register OnConnectionUp / OnConnectionDown on it.
         }
 
         /// <summary>
-        /// Sets the current area used to resolve message definitions/configuration.
+        /// Initializes the service with another transport (tests).
+        /// </summary>
+        internal DARabbitMQBrokerService(Func<IMiddlewareTransport> transportFactory)
+        {
+            _transportFactory = transportFactory ?? throw new ArgumentNullException(nameof(transportFactory));
+            _bufferFactory = new MessageBufferFactory(new PayloadCodec());
+        }
+
+        /// <summary>
+        /// Catalog of the loaded definitions.
+        /// </summary>
+        internal DefinitionCatalog Catalog => Volatile.Read(ref _catalog);
+
+        /// <summary>
+        /// Sets the current area used to resolve the message definitions.
         /// </summary>
         public void SetArea(string area)
             => _area = area;
 
         /// <summary>
-        /// Loads and registers definition assemblies for the current area.
+        /// Loads and registers the definition assemblies of the current area and rebuilds the catalog.
         /// </summary>
         public void LoadAndRegisterDefinitionAssemblies()
-            => MessagesDefinitions = MessagesAssemblyHelper.RegisterMessangesAssemblies(_area);
+        {
+            Assembly[] assemblies = MessagesAssemblyHelper.RegisterMessangesAssemblies(_area);
+            DefinitionCatalog catalog = DefinitionCatalog.Build(assemblies);
+            MessagesDefinitions = assemblies;
+            Volatile.Write(ref _catalog, catalog);
+            Logger_Manager.LogInfo($"Message definitions of area <{_area}>: {assemblies.Length} assemblies, {catalog.CodeCount} codes, {catalog.Messages.Count} messages");
+        }
 
         /// <summary>
-        /// Connects to the server and subscribes to the configured messages.
+        /// Connects to the RabbitMQ server and binds the receive queue to the domain (design document §4.4).
         /// </summary>
         /// <param name="connectionInfo">The connection information (<see cref="DARabbitMQConnectionInfo"/>).</param>
+        /// <returns>False when the server is not reachable within the timeout or the domain is missing.</returns>
         public bool Connect(IConnectionInfo connectionInfo)
         {
-            if (!(connectionInfo is DARabbitMQConnectionInfo dARabbitMQConnectionInfo))
+            if (!(connectionInfo is DARabbitMQConnectionInfo info))
                 throw new ArgumentException("Invalid connection info type. Expected DARabbitMQConnectionInfo.");
 
+            if (String.IsNullOrWhiteSpace(info.Address))
+            {
+                Logger_Manager.LogError("DARabbitMQ: the address is required", true);
+                return false;
+            }
+            if (String.IsNullOrWhiteSpace(info.Domain))
+            {
+                Logger_Manager.LogError("DARabbitMQ: the domain is required", true);
+                return false;
+            }
+
             CloseTransport();
-            _transport = new DARabbitMQTransport();
-            _transport.ConnectionLost += (s, e) => OnConnectionDown();
-            _transport.ConnectionRestored += (s, e) => OnConnectionUp();
-            if (!_transport.Connect(dARabbitMQConnectionInfo.Address, DARabbitMQTransport.DEFAULT_PORT, CONNECT_TIMEOUT))
+
+            IMiddlewareTransport transport = _transportFactory();
+            transport.ConnectionEstablished += OnTransportConnectionEstablished;
+            transport.ConnectionLost += OnTransportConnectionLost;
+            transport.MessageReceived += OnTransportMessageReceived;
+            lock (_sync)
+            {
+                _transport = transport;
+                _connectionLost = false;
+            }
+
+            if (!transport.Open(CreateSettings(info), CONNECT_TIMEOUT))
             {
                 CloseTransport();
                 return false;
             }
 
-            // Connecting is the only flow that stores the configuration chosen by the user.
-            List<IMessageConfiguration> messages = OpenConfigurationPopup(true);
-
-            messagesList = GetMessageDefinitions();
-            if (messages != null)
-            {
-                SubscribedMessages = messages;
-
-                Logger_Manager.LogInfo($"Connected to DARabbitMQ server. Address: <{dARabbitMQConnectionInfo.Address}>");
-
-                SubscribeMessages(SubscribedMessages.Where(m => m.IsEnabled).ToList());
-                IsConnected = true;
-            }
-            else
-            {
-                CloseTransport();
-            }
-            return IsConnected;
+            IsConnected = true;
+            Logger_Manager.LogInfo($"Connected to DARabbitMQ server <{info.Address}:{info.Port}>, domain <{info.Domain}>");
+            return true;
         }
 
+        private static TransportSettings CreateSettings(DARabbitMQConnectionInfo info)
+            => new TransportSettings()
+            {
+                Host = info.Address.Trim(),
+                Port = info.Port > 0 ? info.Port : DARabbitMQCnst.DEFAULT_PORT,
+                Domain = info.Domain.Trim(),
+                UserName = String.IsNullOrEmpty(info.UserName) ? DARabbitMQCnst.DEFAULT_USER : info.UserName,
+                Password = info.Password ?? String.Empty,
+                VirtualHost = String.IsNullOrEmpty(info.VirtualHost) ? DARabbitMQCnst.DEFAULT_VHOST : info.VirtualHost,
+                ExchangeName = String.IsNullOrEmpty(info.ExchangeName) ? DARabbitMQCnst.DEFAULT_EXCHANGE : info.ExchangeName,
+                ServiceName = ServiceNameBuilder.Build(),
+                QueueMaxLength = DARabbitMQCnst.DEFAULT_QUEUE_MAX_LENGTH,
+                QueueExpiresMs = DARabbitMQCnst.DEFAULT_QUEUE_EXPIRES_MS,
+                // The MEF plug-in DA.MW.Broker.Rabbit.Helper.dll is deployed next to the broker library
+                DllLookupPath = Path.GetDirectoryName(typeof(DARabbitMQBrokerService).Assembly.Location),
+            };
+
         /// <summary>
-        /// Disconnects and unsubscribes from all messages.
+        /// Disconnects. No <see cref="ConnectionDown"/> is raised.
         /// </summary>
         public void Disconnect()
         {
+            bool wasConnected = IsConnected;
+            // Before closing: a drop caused by the closing is not reported
+            IsConnected = false;
             try
             {
-                // Unsubscribe all before disconnecting
-                UnsubscribeAll();
-                IsConnected = false;
                 CloseTransport();
             }
             catch (Exception ex)
             {
                 Logger_Manager.LogException(ex);
             }
-            IsConnected = false;
-            Logger_Manager.LogInfo("Disconnected from DARabbitMQ server");
+            if (wasConnected)
+                Logger_Manager.LogInfo("Disconnected from DARabbitMQ server");
         }
 
         /// <summary>
-        /// Closes the transport client, if any. A drop caused by the closing is not reported.
+        /// Closes the transport, if any: its events are no longer handled.
         /// </summary>
         private void CloseTransport()
         {
-            DARabbitMQTransport transport = _transport;
-            _transport = null;
-            transport?.Dispose();
+            IMiddlewareTransport transport;
+            lock (_sync)
+            {
+                transport = _transport;
+                _transport = null;
+                _connectionLost = false;
+            }
+            if (transport == null)
+                return;
+
+            transport.ConnectionEstablished -= OnTransportConnectionEstablished;
+            transport.ConnectionLost -= OnTransportConnectionLost;
+            transport.MessageReceived -= OnTransportMessageReceived;
+            transport.Close();
         }
+
+        private bool IsCurrent(object sender)
+            => sender != null && ReferenceEquals(sender, Volatile.Read(ref _transport));
 
         /// <summary>
         /// Sends a message.
@@ -153,138 +207,36 @@ namespace Library_DARabbitMQ
         /// <param name="messageId">The message name, as shown in the application.</param>
         public void Send(object message, object messageId = null)
         {
-            // TODO: send the message through the client.
-            throw new NotImplementedException("DARabbitMQBrokerService.Send is not implemented.");
+            // TASK-008: publish through OutgoingMessageFactory and the transport. Not implemented yet.
+            Logger_Manager.LogWarn($"DARabbitMQ: sending is not implemented yet, message <{messageId ?? message?.GetType().Name}> not sent");
         }
 
         /// <summary>
-        /// Sends a buffered message using the message name as identifier.
+        /// Sends a buffered message (simulation).
         /// </summary>
         public void Send(MessageBuffer message)
-            => this.Send(message.Message, message.Header.MessageName);
-
-        // IMessageConfigurationService
-        /// <summary>
-        /// Opens the messages configuration view hosted by the views module.
-        /// </summary>
-        /// <param name="saveConfiguration">True to also store the configuration when confirmed.</param>
-        /// <param name="currentConfiguration">
-        /// Configuration to show; when null the view shows the stored one.
-        /// </param>
-        /// <returns>The configuration chosen by the user, or null when cancelled.</returns>
-        private List<IMessageConfiguration> OpenConfigurationPopup(bool saveConfiguration, IEnumerable<IMessageConfiguration> currentConfiguration = null)
         {
-            Dictionary<string, object> parameters = new Dictionary<string, object>()
-            {
-                { DARabbitMQPopupCnst.AREA_PARAM, _area },
-                { DARabbitMQPopupCnst.SAVE_CONFIGURATION_PARAM, saveConfiguration }
-            };
-
-            if (currentConfiguration != null)
-                parameters.Add(DARabbitMQPopupCnst.MESSAGES_PARAM, currentConfiguration);
-
-            return ViewHelper.OpenPopupDialog(DARabbitMQViewNames.MessagesConfigurationView, parameters)
-                as List<IMessageConfiguration>;
+            // TASK-008: re-publish with OutgoingMessageFactory (code from MessageName, group from Host). Not implemented yet.
+            Logger_Manager.LogWarn($"DARabbitMQ: sending is not implemented yet, message <{message?.Header?.MessageName}> not sent");
         }
 
         /// <summary>
-        /// Updates message subscription configuration at runtime, without changing the stored one.
+        /// Received message: runs on the exclusive scheduler of the transport and never throws.
         /// </summary>
-        public void UpdateConfiguration()
+        private void OnTransportMessageReceived(object sender, TransportMessage received)
         {
-            var messagesConf = OpenConfigurationPopup(false, SubscribedMessages);
-            if (messagesConf == null)
-                return;
-            foreach (var m in messagesConf)
+            try
             {
-                var existing = SubscribedMessages.FirstOrDefault(x => x.MessageType == m.MessageType);
-                if (existing == null)
-                {
-                    if (m.IsEnabled && SubscribedMessages.Count <= DARabbitMQCnst.MAX_SUBSCRIBES)
-                    {
-                        Subscribe(m.MessageName, m.MessageType);
-                        SubscribedMessages.Add(m);
-                        Logger_Manager.LogInfo($"Subscribed to message <{m.MessageName}>, type <{m.MessageType.Name}>");
-                    }
-                }
-                else if (!m.IsEnabled)
-                {
-                    Unsubscribe(m.MessageName);
-                    SubscribedMessages.Remove(existing);
-                    Logger_Manager.LogInfo($"Unsubscribed from message <{m.MessageName}>, type <{m.MessageType.Name}>");
-                }
+                if (!IsCurrent(sender))
+                    return;
+
+                MessageBuffer buffer = _bufferFactory.Create(received, Catalog);
+                MessageReceived?.Invoke(this, buffer);
             }
-        }
-
-        private void Subscribe(string messageName, Type messageType)
-        {
-            // TODO: subscribe to the message on the client; its callback must call OnTransportMessageReceived.
-        }
-
-        private void SubscribeMessages(List<IMessageConfiguration> messages)
-        {
-            SubscribedMessages = messages.ToList();
-            int cnt = DARabbitMQCnst.RESERVED_SUBSCRIBES;
-            int skipped = 0;
-
-            foreach (var m in messages)
+            catch (Exception ex)
             {
-                if (cnt >= DARabbitMQCnst.MAX_SUBSCRIBES)
-                {
-                    Logger_Manager.LogWarn($"Max limit reached. Skipping <{m.MessageName}>");
-                    skipped++;
-                    continue;
-                }
-
-                Subscribe(m.MessageName, m.MessageType);
-                Logger_Manager.LogInfo($"Subscribed to <{m.MessageName}>");
-                cnt++;
+                Logger_Manager.LogException(ex);
             }
-            Logger_Manager.LogInfo($"Subscribed to {cnt} messages");
-            if (skipped > 0)
-                Logger_Manager.LogWarn($"Skipped {skipped} messages due to max limit", true);
-        }
-
-        private void Unsubscribe(string messageName)
-        {
-            // TODO: unsubscribe from the message on the client.
-        }
-
-        private void UnsubscribeAll()
-        {
-            foreach (var s in SubscribedMessages.ToList())
-                Unsubscribe(s.MessageName);
-        }
-
-        /// <summary>
-        /// To be called by the transport when a message arrives: wraps it in a <see cref="MessageBuffer"/>
-        /// and raises <see cref="MessageReceived"/>. Fill the header with what the transport knows about
-        /// the sender (empty strings when it knows nothing: filters read these fields).
-        /// </summary>
-        private void OnTransportMessageReceived(object message)
-        {
-            MessageHeader header = new MessageHeader()
-            {
-                ReceivedDate = DateTime.Now,
-                Host = String.Empty,
-                IpAdd = String.Empty,
-                Source = String.Empty,
-                MessageName = GetMessageName(message.GetType()),
-            };
-            MessageBuffer messageBuffer = new MessageBuffer()
-            {
-                Header = header,
-                Message = message
-            };
-            this.MessageReceived?.Invoke(this, messageBuffer);
-        }
-
-        public static string GetMessageName(Type messageType)
-        {
-            if (messagesList.TryGetValue(messageType, out var message))
-                return message;
-
-            return String.Empty;
         }
 
         /// <summary>
@@ -305,59 +257,50 @@ namespace Library_DARabbitMQ
 
         #region IDictionaryDefinitions
         /// <summary>
-        /// Message type -> message name of the current area. The definitions are read from the
-        /// <c>ComDefs_&lt;area&gt;</c> class of the definition assembly, which must expose a static
-        /// <c>MESSAGES_&lt;area&gt;</c> dictionary: this is the convention the updater
-        /// (<see cref="DARabbitMQMessageDefinitionsUpdater"/>) has to follow when it generates the assembly.
+        /// Message type -> message name of the loaded definitions (the <c>MESSAGES_&lt;area&gt;</c> maps, see
+        /// <see cref="GeneratedAssemblyCnst"/>).
         /// </summary>
         public Dictionary<Type, string> GetMessageDefinitions()
         {
             if (String.IsNullOrEmpty(_area))
                 throw new InvalidOperationException("Area not set for DARabbitMQBrokerService.");
-            if (MessagesDefinitions == null || MessagesDefinitions.Length == 0)
-                return new Dictionary<Type, string>();
-            return (Dictionary<Type, string>)
-                MessagesDefinitions[0]
-                .GetTypes().Where(t => t.Name == $"ComDefs_{_area}").FirstOrDefault()
-                    .GetField($"MESSAGES_{_area}").GetValue(null);
+            return Catalog.Messages.ToDictionary(m => m.Key, m => m.Value);
         }
-
-        #endregion
-
-        #region ISimulationMessagesLoader
-        public IEnumerable<MessageBuffer> LoadSimulationMessages(string area)
-        {
-            Dictionary<string, object> parameters = new Dictionary<string, object>()
-            {
-                { DARabbitMQPopupCnst.AREA_PARAM, area }
-            };
-
-            return ViewHelper.OpenPopupDialog(DARabbitMQViewNames.LoadMessagesView, parameters)
-                as List<MessageBuffer>;
-        }
-        public IEnumerable<MessageBuffer> LoadSimulationMessages()
-            => LoadSimulationMessages(this._area);
         #endregion
 
         #region Connection Up/Down
-        /// <summary>
-        /// To be called by the transport when the connection is restored.
-        /// </summary>
-        private void OnConnectionUp()
+        private void OnTransportConnectionEstablished(object sender, EventArgs e)
         {
-            Logger_Manager.LogInfo("DARabbitMQ Connection UP");
-            ConnectionUp?.Invoke(this, EventArgs.Empty);
+            try
+            {
+                if (!IsCurrent(sender) || !IsConnected || !_connectionLost)
+                    return;
+
+                _connectionLost = false;
+                Logger_Manager.LogInfo("DARabbitMQ Connection UP");
+                ConnectionUp?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                Logger_Manager.LogException(ex);
+            }
         }
 
-        /// <summary>
-        /// To be called by the transport when the connection is lost.
-        /// </summary>
-        private void OnConnectionDown()
+        private void OnTransportConnectionLost(object sender, EventArgs e)
         {
-            if (IsConnected)
-                Logger_Manager.LogWarn("DARabbitMQ Connection DOWN", true);
+            try
+            {
+                if (!IsCurrent(sender) || !IsConnected)
+                    return;
 
-            ConnectionDown?.Invoke(this, EventArgs.Empty);
+                _connectionLost = true;
+                Logger_Manager.LogWarn("DARabbitMQ Connection DOWN", true);
+                ConnectionDown?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                Logger_Manager.LogException(ex);
+            }
         }
         #endregion
     }

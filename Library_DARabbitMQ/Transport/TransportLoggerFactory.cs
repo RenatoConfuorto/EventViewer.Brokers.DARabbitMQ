@@ -13,24 +13,42 @@ namespace Library_DARabbitMQ.Transport
 
         private static readonly object _lock = new object();
         private static LogFactory _factory;
+        private static LoggerManagerTarget _target;
 
         public static Logger GetLogger()
         {
             lock (_lock)
             {
-                if (_factory == null)
-                {
-                    LoggingConfiguration configuration = new LoggingConfiguration();
-                    LoggerManagerTarget target = new LoggerManagerTarget()
-                    {
-                        Name = "LoggerManager",
-                        Layout = "${message}"
-                    };
-                    configuration.AddRule(LogLevel.Trace, LogLevel.Fatal, target);
-                    _factory = new LogFactory(configuration);
-                }
+                EnsureFactory();
                 return _factory.GetLogger(LOGGER_NAME);
             }
+        }
+
+        /// <summary>
+        /// Sets the text masked in the log of the client (the password of the connection).
+        /// </summary>
+        public static void SetSecret(string secret)
+        {
+            lock (_lock)
+            {
+                EnsureFactory();
+                _target.Secret = secret;
+            }
+        }
+
+        private static void EnsureFactory()
+        {
+            if (_factory != null)
+                return;
+
+            LoggingConfiguration configuration = new LoggingConfiguration();
+            _target = new LoggerManagerTarget()
+            {
+                Name = "LoggerManager",
+                Layout = "${message}"
+            };
+            configuration.AddRule(LogLevel.Trace, LogLevel.Fatal, _target);
+            _factory = new LogFactory(configuration);
         }
     }
 }

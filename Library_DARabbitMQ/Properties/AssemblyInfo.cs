@@ -1,4 +1,4 @@
-using EventViewer.Contract.Broker.Attributes;
+﻿using EventViewer.Contract.Broker.Attributes;
 
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -20,6 +20,9 @@ using System.Runtime.InteropServices;
 // ai componenti COM. Se è necessario accedere a un tipo in questo assembly da
 // COM, impostare su true l'attributo ComVisible per tale tipo.
 [assembly: ComVisible(false)]
+
+// Unit tests reach the transport abstraction and the internal constructor of the broker service
+[assembly: InternalsVisibleTo("DARabbitMQ.Tests")]
 
 // Se il progetto viene esposto a COM, il GUID seguente verrà utilizzato come ID della libreria dei tipi
 [assembly: Guid("0c857fb5-b7ba-49f4-9023-822da78ec76e")]
