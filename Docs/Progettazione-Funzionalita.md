@@ -1,7 +1,8 @@
 # Broker DARabbitMQ — progettazione delle funzionalità
 
-Stato: **bozza v1 per revisione** (2026-12-15). Questo documento definisce *cosa* deve fare il broker; l'organizzazione
-dello sviluppo (ordine dei passi, task) è demandata alla sessione di implementazione.
+Stato: **v1 implementata** (2026-12-19; prima bozza 2026-12-15). Questo documento definisce *cosa* deve fare il broker;
+l'organizzazione dello sviluppo (ordine dei passi, task) è demandata alla sessione di implementazione. Le decisioni prese
+durante l'implementazione sono riportate nelle sezioni interessate e nel §11.
 
 Documenti di riferimento:
 
@@ -60,6 +61,8 @@ Punti da verificare subito in implementazione (rischi, non decisioni):
 3. Il logger accettato è solo `NLog.Logger`: servirà un adattatore verso `Logger_Manager` (o un target NLog che inoltra).
 4. Dichiarazione delle dipendenze: `[assembly: BrokerDependency(...)]` per ciascun assembly gestito (guida §3.2).
 
+Esito delle verifiche in implementazione: vedi P12 (§11).
+
 Le DLL di `Material\` **non** vanno referenziate da lì: vanno copiate in `Assemblies\Brokers\DARabbitMQ\` (guida README).
 
 ## 4. Connessione e ricezione
@@ -71,14 +74,18 @@ Campi (`[ConnectionField]`, serializzati in `FromString`/`ToString`):
 | Campo | Default | Note |
 | --- | --- | --- |
 | `Address` (host) | — | da `ConnectionInfoBase` |
-| `Port` | `5672` | opzionale |
+| `Port` | `5672` | opzionale; intero semplice (limite della form di connessione dell'applicazione) |
 | `Domain` | — | obbligatorio, es. `FPL2_HYCMLGRT` (primo segmento della routing key) |
-| `UserName` / `Password` | `guest` / `guest` | la password non deve finire nei log |
 | `VirtualHost` | `/` | |
 | `ExchangeName` | `dca.middleware` | raramente da cambiare |
 
-La password è memorizzata dall'applicazione come le altre informazioni di connessione: capire se il Contract offre un
-modo per non salvarla in chiaro (punto aperto P8).
+**Credenziali** (deciso, P8): nessun campo utente/password. Le applicazioni DA usano l'utente di default di RabbitMQ,
+quindi le credenziali sono costanti `guest`/`guest` (`DARabbitMQCnst.DEFAULT_USER` / `DEFAULT_PASSWORD`). Da rivalutare
+se un impianto userà credenziali diverse.
+
+Formato della stringa di connessione (salvata dall'applicazione): `host[:port];Domain=..;VHost=..;Exchange=..`. Le chiavi
+non distinguono maiuscole e sono opzionali (una chiave assente mantiene il default); è accettato anche solo `host` o
+`host:port`. Le vecchie chiavi `User=` e `Password=` sono ignorate in lettura.
 
 ### 4.2 Identità del client
 
@@ -93,9 +100,10 @@ EventViewer è un **monitor**, non un client del PWS: deve vedere tutto il traff
 messaggi diretti a sé. Quindi niente sottoscrizione per messaggio: **una coda esclusiva con binding `<Domain>.#`**
 (oppure `<Domain>.*.*.*.*`; la routing key ha sempre 5 segmenti, vedi analisi §06-4.1).
 
-- Coda: esclusiva, `AutoAck = true`, nome unico. Argomenti di default della libreria `x-max-length = 5000`,
-  `x-expires = 30000`: con traffico intenso 5000 messaggi potrebbero non bastare mentre l'applicazione è lenta →
-  rendere il limite configurabile (punto aperto P4).
+- Coda: esclusiva, `AutoAck = true`, nome unico. Gli argomenti di default della libreria (`x-max-length = 5000`,
+  `x-expires = 30000`) sono sostituiti (deciso, P4) da costanti: `x-max-length = 50000`
+  (`DARabbitMQCnst.DEFAULT_QUEUE_MAX_LENGTH`) e `x-expires = 30000` ms (`DEFAULT_QUEUE_EXPIRES_MS`), non configurabili
+  in v1.
 - Callback **seriali e in ordine** (scheduler esclusivo): il callback deve solo decodificare e sollevare `MessageReceived`,
   senza lavoro pesante.
 - Ogni messaggio ricevuto: `IMW7MsgHeader` + payload (`msg.Body`, già senza i 200 byte di header).
@@ -115,14 +123,14 @@ vale solo dopo una prima connessione riuscita. `Disconnect`/`Dispose` chiudono i
 | Dato del messaggio | Destinazione |
 | --- | --- |
 | `Code` (stringa, es. `"2150"`) → tipo C# della definizione | `MessageBuffer.Message` (istanza della struct generata) |
-| `"<Code>:<Nome evento>"` (es. `2022:L2L2_FLYING_SETUP_REQ`, vedi §6.4) | `MessageHeader.MessageName` (stessa convenzione del broker TCP) |
+| `"<Code>:<Nome evento>"` (es. `2022:L2L2_FLYING_SETUP_REQ`, vedi §6.4); solo `"<Code>"` se il codice non è tra gli eventi importati | `MessageHeader.MessageName` (stessa convenzione del broker TCP) |
 | `Code` se numerico e entro `short` | `MessageHeader.MessageCode` (altrimenti 0) |
 | `SourceId` | `MessageHeader.Source` |
 | `Group` | `MessageHeader.Host` *(deciso, P3)*; `IpAdd` resta vuoto |
 | `Domain`/area/stazione | non mostrati in v1 (restano nel log a livello debug) |
 | `DateTime.Now` | `MessageHeader.ReceivedDate` (come DAMS; il `TimeStamp` OADate dell'header è ora locale del mittente, eventuale uso futuro) |
 
-Decodifica del payload: marshalling di una struct generata `Pack = 1`, stringhe `ByValTStr` (codepage ANSI di sistema,
+Decodifica del payload: marshalling di una struct generata con il `Pack` dell'area (§6.2), stringhe `ByValTStr` (codepage ANSI di sistema,
 tipicamente 1252 come il PWS — analisi `04-Formati-binari.md` §1). Casi particolari:
 
 - **Messaggio non decodificabile → `RawMessage`** (decisione P2). Un messaggio base `RawMessage` (tipo nel
@@ -132,8 +140,10 @@ tipicamente 1252 come il PWS — analisi `04-Formati-binari.md` §1). Casi parti
      watchdog ma con la struttura del setup, o lunghezza incompatibile).
   Il traffico resta così sempre visibile. Chi sviluppa può aggiungere in seguito un'opzione nella form di connessione per
   **scartare** questi messaggi invece di consegnarli come `RawMessage` (fuori dalla v1; default = consegnare).
-- **Lunghezza payload diversa dalla struct**: payload più corto → riempire con zeri e loggare un avviso; più lungo →
-  decodificare i primi N byte e avvisare. Mai eccezione che interrompa il callback.
+- **Lunghezza payload diversa dalla struct** (deciso in implementazione): qualunque differenza, più corto o più lungo,
+  produce un `RawMessage` con motivo `LengthMismatch` e i byte originali; nessun riempimento con zeri né troncamento.
+  Mai eccezione che interrompa il callback.
+- **Avvisi nel log**: una sola volta per codice e motivo per sessione, per non riempire il log con traffico ripetitivo.
 - Le definizioni sono ricercate per `Code`, con l'associazione codice ↔ tipo dell'assembly generato (§6).
 - **Ordine dei byte PLC** (deciso, ATT-006/ATT-007). I messaggi L1L2/L2L1 arrivano nell'ordine del PLC: valori a 16 bit
   nativi, valori a 32 bit (`int`, `uint`, `float`, anche negli array) con le due metà da 16 bit scambiate, stringhe
@@ -163,9 +173,22 @@ dell'applicazione (`MessagesAssemblyHelper`, Manual Writer, lista messaggi, regi
   (stringa) dell'header. Può stare anch'essa nell'assembly generato; la forma (campo statico, attributo, altro) è libera e
   la sceglie chi implementa, dato che la usa solo il `BrokerService`.
 
+**Codice generato (deciso in implementazione):**
+
+- `ComDefs_<area>` espone anche `CODES_<area>` (codice → tipo, eventi generati), `EVENT_NAMES_<area>` (codice → nome
+  evento, tutti gli eventi importati, anche senza struct), la costante `PACK_<area>` e `SWAP_<area>` (codici in ordine
+  dei byte PLC, §5). Nessun `AssemblyVersion`.
+- Nomi delle proprietà = nomi C invariati; solo la prima lettera diventa maiuscola se è minuscola (`diameter` →
+  `Diameter`); un nome che non inizia con una lettera riceve il prefisso `F`. Il campo privato è
+  `lowerFirst(proprietà)` (requisito del Contract).
+- Array multidimensionali (di `char` e numerici, anche array di struct e con 3 o più dimensioni): un membro per riga,
+  `NOME_0`, `NOME_1`, …, come nel DAMS (invece del `ByValArray` appiattito).
+- `char` scalare → `char`; array di `bool` → `byte[]`.
+
 ### 6.1 Ingresso
 
-File `.h` presi dalla solution dei progetti DA. I campioni del progetto di riferimento sono in `Material\Samples\`:
+File `.h` presi dalla solution dei progetti DA; scegliendo una cartella si leggono solo i file del primo livello (niente
+sottocartelle). I campioni del progetto di riferimento sono in `Material\Samples\`:
 `EVN_DEFS.h` (eventi L2↔L2, include `COM_DEFS.h`) e `COM_DEFS.h` (costanti, codici L2↔L1). I `.cpp` non servono per
 questi campioni.
 
@@ -180,7 +203,7 @@ questi campioni.
 | Struct | 153: quasi tutte `struct X {…};`, 3 `typedef struct {…} X;` | entrambe le forme |
 | Campi struct annidate | circa 60, per valore (`struct X nome;` o solo `X nome;`) | tipo annidato |
 | Tipi | `int`, `float`, `char`, `WORD`, `DWORD`, `short`, `long` (32 bit), `double`, `enum X`, `typedef char T_…[N]` | |
-| Array | anche bidimensionali (`[SpacedSamplesMax][NUM_USED_SHAPE]`) | `ByValArray` appiattito |
+| Array | anche bidimensionali (`[SpacedSamplesMax][NUM_USED_SHAPE]`) | un membro per riga `NOME_0..` (§6, codice generato) |
 | Tipi **non definiti** nei file | `ALPHA`, `SHORTSTRING`, `LONGSTRING` (in `typedef char T_alpha[sizeof(ALPHA)]` e come tipo diretto), `DATEINT` | tabella di tipi esterni (P14) |
 | `union`, bitfield, classi, template | assenti | fuori da v1: messaggio scartato con avviso |
 | Dimensione massima | `L2L2_CoilReport_T`, circa 78 KB | nessun limite fisso nel codec |
@@ -246,6 +269,10 @@ Sono codici evento i `#define` numerici con prefisso `L2L2_`, `L2L1_`, `L1L2_` (
 
 Annullando in qualunque passo, l'assembly esistente dell'area e le personalizzazioni salvate restano invariati.
 
+Il flusso parte da `IMessageDefinitionUpdater` (`Library_DARabbitMQ`), che apre le popup del views module: la Library non
+mostra finestre proprie. Dopo la generazione serve **riavviare l'applicazione** perché le nuove definizioni vengano
+caricate (l'assembly già caricato non si sostituisce in memoria); il riepilogo finale lo ricorda.
+
 ### 6.6 Popup «Definizioni mancanti»
 
 Una riga per ogni elemento non risolto:
@@ -265,6 +292,13 @@ Azioni:
 - **continuare comunque**: le struct incomplete non vengono generate e i loro eventi arrivano come `RawMessage`.
 
 La popup non compare se non manca nulla. Un `#define` senza struct non è una «mancanza»: si gestisce in §6.7.
+
+Nella stessa popup compaiono anche (deciso in implementazione):
+
+- ogni **definizione duplicata di una struct** (stesso nome definito più volte): segnalazione non bloccante, vale la
+  prima definizione trovata;
+- una riga **informativa** quando la struct citata nel commento di un `#define` non esiste ma è stata risolta per nome
+  (regola 2 di §6.3).
 
 ### 6.7 Popup «Assegnazione eventi»
 
@@ -289,6 +323,9 @@ struct usate come campo di altre struct non sono proposte come eventi, ma vengon
 ignorata ma annidata in un evento importato resta generata come tipo interno.
 
 Servono filtro testuale e filtro per stato/origine (i campioni hanno circa 100 codici e 150 struct).
+
+**Pack.** La popup contiene il selettore del `Pack` dell'area, precompilato con la proposta ricavata dai `.vcxproj`
+(§6.2) o con il valore salvato; cambiandolo si ricalcolano le dimensioni.
 
 **Incongruenze.** Sono mostrate nella stessa popup, sulle righe interessate, con la spiegazione; finché ne resta una la
 conferma è disabilitata e l'assembly non viene generato:
@@ -327,7 +364,7 @@ nel nuovo giro:
 | Evento o struct nuovi | assegnazione automatica, stato «nuovo» |
 | Codice o campi cambiati | stato «modificato»; le scelte manuali restano |
 | Automatico diverso da una scelta manuale | vale la scelta manuale, con avviso |
-| `#define` o struct non più presenti (anche rinominati) | stato «orfano»: la personalizzazione è conservata finché l'utente non la riassegna o la elimina |
+| `#define` o struct non più presenti (anche rinominati) | stato «orfano»: la personalizzazione è conservata finché l'utente non la riassegna a un altro `#define` o la elimina (comandi nella popup di §6.7) |
 | Impronta dei campi cambiata | avviso: le registrazioni precedenti di quell'evento potrebbero non riaprirsi |
 
 Le personalizzazioni restano **solo locali**: nessuna funzione di export/import.
@@ -345,6 +382,10 @@ e più linee: relazione area ↔ dominio da fissare (punto aperto P1). Proposta:
 - `Send(MessageBuffer)` deve **ripubblicare** il messaggio registrato. Servono: `Code` (da `MessageName`, parte prima di
   `:`), `Group` (da `Host`, P3 deciso), `SourceId` e `PlcId` — questi ultimi non sono conservati da `MessageHeader`. Proposta v1:
   re-invio con `Group` della registrazione (o `EVNSERVER` se vuoto), `SourceId = ServiceName`, `PlcId = ""`.
+- **Codice di invio** (deciso in implementazione): prima dalla mappa tipo → codice dell'assembly generato
+  (`CODES_<area>`), poi dal prefisso `"<Code>:"` di `MessageName`; se i due sono in conflitto vale la mappa, con un
+  avviso nel log.
+- Un `RawMessage` viene re-inviato con i suoi byte originali, il suo `Code` e il suo `Group`.
 - Serializzazione inversa (struct → byte) con lo stesso layout della ricezione (`Marshal.StructureToPtr`).
 - `DiscardMyOwnMessages` resta `false` (§4.2): il ritorno dei messaggi simulati è già gestito dall'applicazione.
 - Nessun `ISimulationMessagesLoader`, nessun decoder di file: `LoadMessagesView`, `LoadMessagesViewModel` e `Decoders\`
@@ -391,7 +432,9 @@ Library_DARabbitMQ
   DARabbitMQMessageDefinitionsUpdater.cs   IMessageDefinitionUpdater (avvia il parser)
   Transport/                        wrapper su DA.MW.Broker (client, binding, adattatore logger)
   Protocol/                         header IMW7 ↔ MessageHeader, codec payload (struct ↔ byte[]), RawMessage
-  Parsing/                          tokenizer, preprocessore, parser dichiarazioni, calcolo layout, generatore C#, compilazione
+  Parsing/                          tokenizer, preprocessore, parser dichiarazioni, calcolo layout
+  Generation/                       generatore C# di ComDefs_<area>, compilazione
+  Import/                           flusso di importazione (apre le popup del views module)
 EventViewer.Views.DARabbitMQ        popup importazione, definizioni mancanti, assegnazione eventi; DbManager
 DARabbitMQ.Common                   costanti, modello dell'analisi e delle personalizzazioni, logica di fusione
 ```
@@ -412,16 +455,16 @@ DARabbitMQ.Common                   costanti, modello dell'analisi e delle perso
 | P1 | Relazione area EventViewer ↔ `Domain` DA | indipendenti; area scelta dall'utente |
 | P2 | ~~Messaggi senza definizione e watchdog~~ **deciso** | `RawMessage` per definizione assente o deserializzazione fallita; opzione futura nella form di connessione per scartarli |
 | P3 | Dove conservare `Group` (e altri campi header IMW7) dato che `MessageHeader` non li ha | **Deciso**: `Host` = Group, `IpAdd` vuoto. L'header IMW7 non ha host né IP del mittente (il mittente è solo `SourceId`, che va in `Source`), quindi `Host` non perde dati reali; la colonna mostrerà `EVNSERVER`/`EVNCLIENT`. Estendere `MessageHeader` romperebbe le registrazioni `BinaryFormatter`. Da documentare nell'help del broker |
-| P4 | Limite coda `x-max-length`/`x-expires` | configurabile, default più alto di 5000 |
+| P4 | Limite coda `x-max-length`/`x-expires` | **Deciso**: costanti `x-max-length = 50000`, `x-expires = 30000` ms, non configurabili in v1 (§4.3) |
 | P5 | `DiscardMyOwnMessages` per Manual Writer e simulazione | **Deciso**: `false`; i messaggi simulati li gestisce l'applicazione |
 | P6 | `AutoListen` | no, come DAMS (da rivalutare: la coda si crea alla connessione) |
 | P7 | `Connect` con broker irraggiungibile | **Deciso**: timeout breve, poi `false` (§4.4) |
-| P8 | Salvataggio password di connessione | verificare cosa offre il Contract |
+| P8 | Salvataggio password di connessione | **Deciso**: nessun campo utente/password; credenziali costanti `guest`/`guest` (le applicazioni DA usano il default), quindi nessuna password salvata. Da rivalutare (§4.1) |
 | P9 | Sicurezza della simulazione su broker reale | conferma + indicazione del target (a carico dell'app) |
 | P10 | Fonte del legame codice ↔ struct | **risolto** sui campioni: commento del `#define`, poi nome (§6.3) |
 | P11 | Allineamento delle struct (nessun `#pragma pack`) | **Deciso**: `Pack` configurabile durante la creazione delle definizioni e **legato all'area** (può cambiare tra progetti), default 8 |
-| P12 | Collisioni di versioni delle dipendenze NuGet con l'app (§3) | da verificare **per primo** in sviluppo |
-| P13 | Prova di interoperabilità: routing key, dimensioni, `Pack` | durante lo sviluppo sono disponibili un RabbitMQ e un'applicazione Danieli che invia messaggi: verifiche in corso d'opera |
+| P12 | Collisioni di versioni delle dipendenze NuGet con l'app (§3) | **Verificato**: gli assembly `DA.CI` si caricano nell'applicazione. `DA.Contract` fornito è 1.1.2.0 mentre gli assembly `DA.MW` referenziano 1.2.0.0: mantenuto per decisione dell'utente (tutte le DLL dallo stesso progetto), nota conservata. `Newtonsoft.Json` 12.0.3 mantenuto nonostante l'advisory nota GHSA-5crp-9r3c-p9vr, perché `DA.CI` è compilato con quella versione |
+| P13 | Prova di interoperabilità: routing key, dimensioni, `Pack` | **Verificato** con RabbitMQ e applicazione Danieli: l'impianto `FPL2_WEACMRT` usa `Pack = 1`; routing key `<Domain>.<area>.<stazione>.<Group>.<Code>` confermata; i messaggi L1 arrivano nell'ordine del PLC (swap, §5) |
 | P14 | `ALPHA`, `SHORTSTRING`, `LONGSTRING`, `DATEINT` (header non forniti) | **Deciso**: il parser segnala la mancanza; l'utente seleziona il `.h` con le definizioni o le inserisce a mano (§6.6) |
 | P15 | I codici L1↔L2 di `COM_DEFS.h` passano da RabbitMQ? | importarli comunque: se non arrivano non danno fastidio |
 | P16 | L'analisi Dispatcher viene da un altro progetto: i codici sono diversi (lì 2150 è l'identificazione, qui è il ricalcolo qualità) | vale per trasporto e header; per codici e struct fanno fede i file `.h` |
