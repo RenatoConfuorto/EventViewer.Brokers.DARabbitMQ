@@ -1,23 +1,16 @@
 using EventViewer.Contract.Broker;
-using EventViewer.Contract.Broker.Interfaces;
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Library_DARabbitMQ
 {
+    /// <summary>
+    /// Features of the DARabbitMQ broker, inferred by <see cref="BaseBrokerFeatures"/> from the interfaces implemented
+    /// in this assembly (design document §2): no manual subscription and no file decoding for the simulation.
+    /// </summary>
     public class DARabbitMQBrokerFeatures : BaseBrokerFeatures
     {
         public DARabbitMQBrokerFeatures()
-            :base()
+            : base()
         {
-            //this.SimulationAllowed = true;
-            //this.GroupingAllowed = true;
-            //this.MessagesRecordingAllowed = true;
-            //this.MessagesCompare = true;
         }
     }
 }
