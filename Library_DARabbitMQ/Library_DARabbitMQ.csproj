@@ -90,6 +90,15 @@
   </ItemGroup>
   <!-- Sources of the Generation folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Generation">
+    <Compile Include="Generation\ComDefsSourceGenerator.cs" />
+    <Compile Include="Generation\CompilationResult.cs" />
+    <Compile Include="Generation\CSharpLiteral.cs" />
+    <Compile Include="Generation\CSharpTypeMapper.cs" />
+    <Compile Include="Generation\DefinitionsBuilder.cs" />
+    <Compile Include="Generation\DefinitionsCompiler.cs" />
+    <Compile Include="Generation\FieldMapping.cs" />
+    <Compile Include="Generation\IdentifierHelper.cs" />
+    <Compile Include="Generation\StructSourceWriter.cs" />
   </ItemGroup>
   <!-- Sources of the Import folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Import">
