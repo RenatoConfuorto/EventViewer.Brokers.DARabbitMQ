@@ -93,6 +93,7 @@
     <Compile Include="Protocol\DecodeResult.cs" />
     <Compile Include="Protocol\DefinitionCatalog.cs" />
     <Compile Include="Protocol\HexConverter.cs" />
+    <Compile Include="Protocol\MarshalSafeCopier.cs" />
     <Compile Include="Protocol\MessageBufferFactory.cs" />
     <Compile Include="Protocol\MessageNameFormatter.cs" />
     <Compile Include="Protocol\OutgoingMessageFactory.cs" />

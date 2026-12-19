@@ -1,6 +1,7 @@
 using EventViewer.Contract.Logging;
 
 using System;
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 
 namespace Library_DARabbitMQ.Protocol
@@ -11,6 +12,9 @@ namespace Library_DARabbitMQ.Protocol
     /// </summary>
     internal sealed class PayloadCodec
     {
+        // Message types whose length mismatch was already reported at Warn level (once per type per session)
+        private readonly ConcurrentDictionary<string, bool> _lengthMismatchReported = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
+
         /// <summary>
         /// Decodes <paramref name="payload"/> into an instance of <paramref name="messageType"/>.
         /// </summary>
@@ -21,13 +25,13 @@ namespace Library_DARabbitMQ.Protocol
 
             try
             {
+                payload = payload ?? new byte[0];
                 int size = Marshal.SizeOf(messageType);
-                byte[] buffer = ApplyLengthPolicy(payload ?? new byte[0], size, messageType);
-                if (buffer == null)
+                if (!HasStructLength(payload, size, messageType))
                     return DecodeResult.Failed(RawMessageReason.LengthMismatch,
-                        $"Payload of {payload?.Length ?? 0} bytes, {messageType.Name} is {size} bytes");
+                        $"Payload of {payload.Length} bytes, {messageType.Name} is {size} bytes");
 
-                GCHandle handle = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+                GCHandle handle = GCHandle.Alloc(payload, GCHandleType.Pinned);
                 try
                 {
                     object message = Marshal.PtrToStructure(handle.AddrOfPinnedObject(), messageType);
@@ -47,42 +51,48 @@ namespace Library_DARabbitMQ.Protocol
         }
 
         /// <summary>
-        /// Policy for a payload whose length differs from the size of the struct.
-        /// Returns the buffer to decode (exactly <paramref name="structSize"/> bytes), or null to deliver the message
-        /// as <see cref="RawMessage"/> with <see cref="RawMessageReason.LengthMismatch"/>.
+        /// A payload whose length differs from the size of the struct (shorter or longer) is not decoded: it is
+        /// delivered as <see cref="RawMessage"/> with <see cref="RawMessageReason.LengthMismatch"/>, without padding
+        /// or truncation (user decision). Reported at Warn level the first time for each type, then at Debug.
         /// </summary>
-        // ATT-001: pending user decision. Current behaviour (design document §5): a shorter payload is padded with
-        // zeros, a longer one is truncated, and a warning is logged. Switch the policy here only.
-        private static byte[] ApplyLengthPolicy(byte[] payload, int structSize, Type messageType)
+        private bool HasStructLength(byte[] payload, int structSize, Type messageType)
         {
             if (payload.Length == structSize)
-                return payload;
+                return true;
 
-            Logger_Manager.LogWarn(payload.Length < structSize
-                ? $"Payload of {messageType.Name} shorter than the struct ({payload.Length} < {structSize} bytes): padded with zeros"
-                : $"Payload of {messageType.Name} longer than the struct ({payload.Length} > {structSize} bytes): truncated");
-
-            byte[] buffer = new byte[structSize];
-            Buffer.BlockCopy(payload, 0, buffer, 0, Math.Min(payload.Length, structSize));
-            return buffer;
+            string text = $"Payload of {messageType.Name} of {payload.Length} bytes, the struct is {structSize} bytes: delivered as raw message";
+            if (_lengthMismatchReported.TryAdd(messageType.FullName ?? messageType.Name, true))
+                Logger_Manager.LogWarn(text + " (further mismatches of this type are logged at debug level)");
+            else
+                Logger_Manager.LogDebug(text);
+            return false;
         }
 
         /// <summary>
-        /// Encodes a struct with the same layout used to decode it.
+        /// Encodes a struct with the same layout used to decode it. Null <c>ByValArray</c> arrays (also nested) are
+        /// encoded as zeros: the instance of the caller is not changed (see <see cref="MarshalSafeCopier"/>).
         /// </summary>
         public byte[] Encode(object message)
         {
             if (message == null)
                 throw new ArgumentNullException(nameof(message));
 
-            int size = Marshal.SizeOf(message.GetType());
+            Type type = message.GetType();
+            object safe = MarshalSafeCopier.Copy(message);
+            int size = Marshal.SizeOf(type);
             byte[] buffer = new byte[size];
             IntPtr ptr = Marshal.AllocHGlobal(size);
             try
             {
-                Marshal.StructureToPtr(message, ptr, false);
-                Marshal.Copy(ptr, buffer, 0, size);
-                Marshal.DestroyStructure(ptr, message.GetType());
+                Marshal.StructureToPtr(safe, ptr, false);
+                try
+                {
+                    Marshal.Copy(ptr, buffer, 0, size);
+                }
+                finally
+                {
+                    Marshal.DestroyStructure(ptr, type);
+                }
             }
             finally
             {
