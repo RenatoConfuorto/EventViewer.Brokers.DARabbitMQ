@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DARabbitMQ.Common.Definitions.Analysis;
+using DARabbitMQ.Common.Definitions.Customizations;
 
 namespace DARabbitMQ.Common.Definitions.Assignment
 {
@@ -67,5 +68,17 @@ namespace DARabbitMQ.Common.Definitions.Assignment
         /// Blocking inconsistencies.
         /// </summary>
         public List<Inconsistency> Inconsistencies { get; set; } = new List<Inconsistency>();
+        /// <summary>
+        /// Status computed by the merge, before inconsistencies are applied (CodeConflict reverts to it).
+        /// </summary>
+        public EventRowStatus MergeStatus { get; set; }
+        /// <summary>
+        /// True when the user removed the row: a manual event or a saved customization to forget.
+        /// </summary>
+        public bool IsDeleted { get; set; }
+        /// <summary>
+        /// Saved customization applied to the row, null when none (kept for orphan rows).
+        /// </summary>
+        public EventCustomization SavedCustomization { get; set; }
     }
 }
