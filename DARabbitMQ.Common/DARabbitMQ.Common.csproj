@@ -43,15 +43,52 @@
   </ItemGroup>
   <!-- Sources of the Analysis folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Analysis">
+    <Compile Include="Definitions\Analysis\AnalysisDiagnostic.cs" />
+    <Compile Include="Definitions\Analysis\AnalysisRequest.cs" />
+    <Compile Include="Definitions\Analysis\AnalysisResult.cs" />
+    <Compile Include="Definitions\Analysis\CodeLinkOrigin.cs" />
+    <Compile Include="Definitions\Analysis\DiagnosticSeverity.cs" />
+    <Compile Include="Definitions\Analysis\EventDefine.cs" />
+    <Compile Include="Definitions\Analysis\FieldPrimitiveKind.cs" />
+    <Compile Include="Definitions\Analysis\MissingDefinition.cs" />
+    <Compile Include="Definitions\Analysis\MissingDefinitionKind.cs" />
+    <Compile Include="Definitions\Analysis\PackCandidate.cs" />
+    <Compile Include="Definitions\Analysis\SourceFileInfo.cs" />
+    <Compile Include="Definitions\Analysis\StructDefinition.cs" />
+    <Compile Include="Definitions\Analysis\StructFieldDefinition.cs" />
   </ItemGroup>
   <!-- Sources of the Customizations folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Customizations">
+    <Compile Include="Definitions\Customizations\AreaCustomizations.cs" />
+    <Compile Include="Definitions\Customizations\AreaImportSettings.cs" />
+    <Compile Include="Definitions\Customizations\EventCustomization.cs" />
+    <Compile Include="Definitions\Customizations\ImportSnapshot.cs" />
+    <Compile Include="Definitions\Customizations\ManualDefinition.cs" />
+    <Compile Include="Definitions\Customizations\ManualDefinitionKind.cs" />
+    <Compile Include="Definitions\Customizations\SnapshotEntry.cs" />
+    <Compile Include="Definitions\Customizations\SnapshotEntryKind.cs" />
   </ItemGroup>
   <!-- Sources of the Assignment folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Assignment">
+    <Compile Include="Definitions\Assignment\AssignmentModel.cs" />
+    <Compile Include="Definitions\Assignment\EventRow.cs" />
+    <Compile Include="Definitions\Assignment\EventRowStatus.cs" />
+    <Compile Include="Definitions\Assignment\GenerationOutcome.cs" />
+    <Compile Include="Definitions\Assignment\GenerationPlan.cs" />
+    <Compile Include="Definitions\Assignment\Inconsistency.cs" />
+    <Compile Include="Definitions\Assignment\InconsistencyKind.cs" />
+    <Compile Include="Definitions\Assignment\PlannedEvent.cs" />
+    <Compile Include="Definitions\Assignment\RowWarning.cs" />
+    <Compile Include="Definitions\Assignment\RowWarningKind.cs" />
+    <Compile Include="Definitions\Assignment\SkippedEvent.cs" />
+    <Compile Include="Definitions\Assignment\UnassignedStructRow.cs" />
   </ItemGroup>
   <!-- Sources of the ImportProtocol folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="ImportProtocol">
+    <Compile Include="Definitions\Import\ImportPopupMode.cs" />
+    <Compile Include="Definitions\Import\ImportSession.cs" />
+    <Compile Include="Definitions\Import\MissingDefinitionsAction.cs" />
+    <Compile Include="Definitions\Import\MissingDefinitionsResult.cs" />
   </ItemGroup>
   <!-- Sources of the Merge folder: add <Compile> items only inside this group. -->
   <ItemGroup Label="Merge">
