@@ -1,4 +1,4 @@
-using DARabbitMQ.Common.Constants;
+﻿using DARabbitMQ.Common.Constants;
 
 using EventViewer.Contract.Broker.Interfaces;
 using EventViewer.Contract.Broker.Interfaces.Features;
@@ -39,6 +39,10 @@ namespace Library_DARabbitMQ
         // Serializes the publishing
         private readonly object _sendSync = new object();
 
+        // Definition assemblies of an area: listed and registered through MessagesAssemblyHelper (tests replace them)
+        private readonly Func<string, string[]> _listDefinitionFiles;
+        private readonly Func<string, Assembly[]> _registerDefinitionAssemblies;
+
         private IMiddlewareTransport _transport;
         private DefinitionCatalog _catalog = DefinitionCatalog.Empty;
         private string _area;
@@ -70,8 +74,21 @@ namespace Library_DARabbitMQ
         /// Initializes the service with another transport (tests).
         /// </summary>
         internal DARabbitMQBrokerService(Func<IMiddlewareTransport> transportFactory)
+            : this(transportFactory, MessagesAssemblyHelper.GetMessagesAssemblies,
+                MessagesAssemblyHelper.RegisterMessangesAssemblies)
+        {
+        }
+
+        /// <summary>
+        /// Initializes the service with another transport and other access to the definition assemblies (tests).
+        /// </summary>
+        internal DARabbitMQBrokerService(Func<IMiddlewareTransport> transportFactory,
+            Func<string, string[]> listDefinitionFiles, Func<string, Assembly[]> registerDefinitionAssemblies)
         {
             _transportFactory = transportFactory ?? throw new ArgumentNullException(nameof(transportFactory));
+            _listDefinitionFiles = listDefinitionFiles ?? throw new ArgumentNullException(nameof(listDefinitionFiles));
+            _registerDefinitionAssemblies = registerDefinitionAssemblies ??
+                                            throw new ArgumentNullException(nameof(registerDefinitionAssemblies));
             PayloadCodec codec = new PayloadCodec();
             _bufferFactory = new MessageBufferFactory(codec);
             _outgoingFactory = new OutgoingMessageFactory(codec);
@@ -93,7 +110,16 @@ namespace Library_DARabbitMQ
         /// </summary>
         public void LoadAndRegisterDefinitionAssemblies()
         {
-            Assembly[] assemblies = MessagesAssemblyHelper.RegisterMessangesAssemblies(_area);
+            // A new area has no assembly until its first import: the messages still arrive, as RawMessage.
+            if (_listDefinitionFiles(_area).Length == 0)
+            {
+                MessagesDefinitions = new Assembly[0];
+                Volatile.Write(ref _catalog, DefinitionCatalog.Empty);
+                Logger_Manager.LogWarn($"DARabbitMQ: no message definitions for area <{_area}> yet: run Update definitions");
+                return;
+            }
+
+            Assembly[] assemblies = _registerDefinitionAssemblies(_area);
             DefinitionCatalog catalog = DefinitionCatalog.Build(assemblies);
             MessagesDefinitions = assemblies;
             Volatile.Write(ref _catalog, catalog);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -66,11 +66,11 @@ namespace Library_DARabbitMQ.Import
                 throw new ArgumentException("The area is empty.", nameof(area));
 
             // 1. Sources and options; the popup loads settings, customizations and snapshot of the area.
-            var session = _host.OpenPopup(DARabbitMQViewNames.ImportDefinitionsView, new Dictionary<string, object>
+            var session = OpenPopup<ImportSession>(DARabbitMQViewNames.ImportDefinitionsView, new Dictionary<string, object>
             {
                 { DARabbitMQPopupCnst.AREA_PARAM, area },
                 { DARabbitMQPopupCnst.MODE_PARAM, ImportPopupMode.Setup }
-            }) as ImportSession;
+            });
             if (session == null)
                 return Cancelled(area, "source selection");
             session.Area = area;
@@ -81,12 +81,12 @@ namespace Library_DARabbitMQ.Import
                 return Cancelled(area, "analysis");
 
             // 4. Event assignment: on confirm the popup saves the customizations and returns the plan.
-            var plan = _host.OpenPopup(DARabbitMQViewNames.EventAssignmentView, new Dictionary<string, object>
+            var plan = OpenPopup<GenerationPlan>(DARabbitMQViewNames.EventAssignmentView, new Dictionary<string, object>
             {
                 { DARabbitMQPopupCnst.AREA_PARAM, area },
                 { DARabbitMQPopupCnst.SESSION_PARAM, session },
                 { DARabbitMQPopupCnst.ANALYSIS_PARAM, analysis }
-            }) as GenerationPlan;
+            });
             if (plan == null)
                 return Cancelled(area, "event assignment");
 
@@ -134,13 +134,13 @@ namespace Library_DARabbitMQ.Import
                 if (!MissingDefinitionsPolicy.RequiresPopup(analysis.Missing))
                     return analysis;
 
-                var result = _host.OpenPopup(DARabbitMQViewNames.MissingDefinitionsView,
+                var result = OpenPopup<MissingDefinitionsResult>(DARabbitMQViewNames.MissingDefinitionsView,
                     new Dictionary<string, object>
                     {
                         { DARabbitMQPopupCnst.AREA_PARAM, session.Area },
                         { DARabbitMQPopupCnst.SESSION_PARAM, session },
                         { DARabbitMQPopupCnst.ANALYSIS_PARAM, analysis }
-                    }) as MissingDefinitionsResult;
+                    });
                 if (result == null)
                     return null;
 
@@ -236,6 +236,30 @@ namespace Library_DARabbitMQ.Import
             return d.Line > 0
                 ? string.Format("{0}({1}): {2}", d.File, d.Line, d.Message)
                 : string.Format("{0}: {1}", d.File, d.Message);
+        }
+
+        /// <summary>
+        /// Opens a popup and returns its result; null means the user cancelled. A result of another type is not a
+        /// cancel: it happens when the types exchanged with the views module come from two different copies of
+        /// DARabbitMQ.Common (same name, different assembly), and is reported instead of being taken as a cancel.
+        /// </summary>
+        private T OpenPopup<T>(string viewName, Dictionary<string, object> parameters) where T : class
+        {
+            object result = _host.OpenPopup(viewName, parameters);
+            if (result == null || result is T)
+                return result as T;
+
+            Type actual = result.GetType();
+            throw new InvalidOperationException(string.Format(
+                "The popup {0} returned {1} from {2}, expected {3} from {4}. If the names match, DARabbitMQ.Common " +
+                "is loaded twice: it must be declared only by the views module.",
+                viewName, actual.FullName, DescribeAssembly(actual), typeof(T).FullName, DescribeAssembly(typeof(T))));
+        }
+
+        private static string DescribeAssembly(Type type)
+        {
+            string location = type.Assembly.IsDynamic ? null : type.Assembly.Location;
+            return string.IsNullOrEmpty(location) ? type.Assembly.FullName : location;
         }
 
         private static bool Cancelled(string area, string step)
