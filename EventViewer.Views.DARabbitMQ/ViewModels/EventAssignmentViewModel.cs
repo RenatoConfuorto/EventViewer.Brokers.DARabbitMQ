@@ -537,7 +537,7 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
                     }
                 }
                 if (assignedChanged)
-                    UnassignedView?.Refresh();
+                    RefreshView(UnassignedView);
 
                 InconsistencyCount = inconsistencies.Count;
                 InconsistencySummary = inconsistencies.Count == 0
@@ -656,8 +656,26 @@ namespace EventViewer.Views.DARabbitMQ.ViewModels
         #region Filters
         private void RefreshViews()
         {
-            RowsView?.Refresh();
-            UnassignedView?.Refresh();
+            RefreshView(RowsView);
+            RefreshView(UnassignedView);
+        }
+
+        /// <summary>
+        /// Refreshes a view, first committing the grid cell being edited: WPF refuses Refresh during an
+        /// AddNew or EditItem transaction (for example a command clicked while a cell is still in edit mode).
+        /// </summary>
+        private static void RefreshView(ICollectionView view)
+        {
+            if (view == null)
+                return;
+            if (view is IEditableCollectionView editable)
+            {
+                if (editable.IsAddingNew)
+                    editable.CommitNew();
+                if (editable.IsEditingItem)
+                    editable.CommitEdit();
+            }
+            view.Refresh();
         }
 
         private bool FilterRow(object item)
