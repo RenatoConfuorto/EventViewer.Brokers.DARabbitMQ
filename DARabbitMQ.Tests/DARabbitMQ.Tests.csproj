@@ -93,11 +93,13 @@
     <Compile Include="Merge\PlcFlagsMergeTests.cs" />
   </ItemGroup>
   <ItemGroup Label="Import">
+    <Compile Include="Import\DefinitionImportWorkflowTests.cs" />
     <Compile Include="Import\PackProposalBuilderTests.cs" />
   </ItemGroup>
   <ItemGroup Label="Protocol">
     <Compile Include="Protocol\BrokerServiceTests.cs" />
     <Compile Include="Protocol\ConnectionInfoTests.cs" />
+    <Compile Include="Protocol\DefinitionAssembliesTests.cs" />
     <Compile Include="Protocol\MessageBufferFactoryTests.cs" />
     <Compile Include="Protocol\SendTests.cs" />
     <Compile Include="Protocol\SwapMapTests.cs" />

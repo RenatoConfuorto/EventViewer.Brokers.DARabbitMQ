@@ -38,7 +38,11 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 [assembly: Broker("DARabbitMQ")]  // broker key: must match DARabbitMQCnst.BROKER_NAME
-[assembly: BrokerDependency("DARabbitMQ.Common", true, 1, "1.0.0.0")]
+// DARabbitMQ.Common is NOT declared here on purpose: it is declared by the views module, so the application copies it
+// into its own folder and loads it from there. Declaring it here too makes BrokerHelper.LoadBrokerDlls load a second
+// copy from the broker folder (Assembly.LoadFrom), and the types exchanged with the popups (ImportSession,
+// GenerationPlan, ImportPopupMode...) no longer match between the library and the views module. Without the
+// declaration the library binds to the single copy of the application folder.
 
 // DA.CI transport client and its NuGet dependencies. The version is the AssemblyFileVersion of the deployed DLL.
 [assembly: BrokerDependency("Newtonsoft.Json", true, 2, "12.0.3.23909")]
