@@ -9,6 +9,32 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Library_DARabbitMQ", "Libra
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Assemblies", "Assemblies", "{C36E667B-F226-4B1A-AE00-3819BC1AB868}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Brokers", "Brokers", "{8B0C5C0E-3C0B-4E0B-9B53-6E0E5B0F7A11}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "DARabbitMQ", "DARabbitMQ", "{5F7D2A64-91C3-4D0E-A2B7-3C1E8D94F620}"
+	ProjectSection(SolutionItems) = preProject
+		Assemblies\Brokers\DARabbitMQ\DA.Contract.dll = Assemblies\Brokers\DARabbitMQ\DA.Contract.dll
+		Assemblies\Brokers\DARabbitMQ\DA.Contract.xml = Assemblies\Brokers\DARabbitMQ\DA.Contract.xml
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Common.dll = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Common.dll
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Common.xml = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Common.xml
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.dll = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.dll
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Helper.dll = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Helper.dll
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Helper.xml = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Helper.xml
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.dll = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.dll
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.Helper.dll = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.Helper.dll
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.Helper.xml = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.Helper.xml
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.xml = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.xml
+		Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.xml = Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.xml
+		Assemblies\Brokers\DARabbitMQ\RabbitMQ.Client.dll = Assemblies\Brokers\DARabbitMQ\RabbitMQ.Client.dll
+		Assemblies\Brokers\DARabbitMQ\RabbitMQ.Client.xml = Assemblies\Brokers\DARabbitMQ\RabbitMQ.Client.xml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "EventViewer", "EventViewer", "{E2A9471B-6D58-4F3C-8E17-B05C7A62D9F4}"
+	ProjectSection(SolutionItems) = preProject
+		Assemblies\EventViewer\EventViewer.Contract.dll = Assemblies\EventViewer\EventViewer.Contract.dll
+		Assemblies\EventViewer\EventViewer.Library.dll = Assemblies\EventViewer\EventViewer.Library.dll
+	EndProjectSection
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "WPF_Core", "WPF_Core", "{5C17911C-9753-4943-ABB7-011AA4EDC5A1}"
 	ProjectSection(SolutionItems) = preProject
 		Assemblies\WPF_Core\SQLiteEngine.dll = Assemblies\WPF_Core\SQLiteEngine.dll
@@ -54,6 +80,9 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{8B0C5C0E-3C0B-4E0B-9B53-6E0E5B0F7A11} = {C36E667B-F226-4B1A-AE00-3819BC1AB868}
+		{5F7D2A64-91C3-4D0E-A2B7-3C1E8D94F620} = {8B0C5C0E-3C0B-4E0B-9B53-6E0E5B0F7A11}
+		{E2A9471B-6D58-4F3C-8E17-B05C7A62D9F4} = {C36E667B-F226-4B1A-AE00-3819BC1AB868}
 		{0C857FB5-B7BA-49F4-9023-822DA78EC76E} = {DED388D0-D8DE-4A71-862C-5DD0628F1F22}
 		{5C17911C-9753-4943-ABB7-011AA4EDC5A1} = {C36E667B-F226-4B1A-AE00-3819BC1AB868}
 		{DED388D0-D8DE-4A71-862C-5DD0628F1F22} = {2055B441-07D3-4527-AF13-CC1B3196DF94}

@@ -160,6 +160,7 @@
     <!-- MEF plug-in loaded by DA.MW.Broker from its own folder: nobody references it, so it is copied explicitly. -->
     <None Include="..\Assemblies\Brokers\DARabbitMQ\DA.MW.Broker.Rabbit.Helper.dll">
       <Link>DA.MW.Broker.Rabbit.Helper.dll</Link>
+      <Visible>False</Visible>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
@@ -177,11 +178,12 @@
 copy "$(TargetDir)$(ProjectName).dll" "$(BrokerDeployDir)" /y
 copy "$(TargetDir)$(ProjectName).pdb" "$(BrokerDeployDir)" /y</PostBuildEvent>
   </PropertyGroup>
-  <!-- Debug builds also deploy the transport dependencies (the [BrokerDependency] list of AssemblyInfo.cs). -->
-  <ItemGroup>
-    <BrokerTransportDependency Include="DA.Contract;DA.MW.Broker.Common;DA.MW.Broker;DA.MW.Broker.Rabbit;DA.MW.Broker.Rabbit.Helper;RabbitMQ.Client;NLog;Newtonsoft.Json;System.Threading.Tasks.Dataflow" />
-  </ItemGroup>
+  <!-- Debug builds also deploy the transport dependencies (the [BrokerDependency] list of AssemblyInfo.cs).
+       The list stays inside the target: outside it Visual Studio shows its entries as missing files of the project. -->
   <Target Name="DeployBrokerTransportDependencies" AfterTargets="Build" Condition=" '$(Configuration)' == 'Debug' ">
+    <ItemGroup>
+      <BrokerTransportDependency Include="DA.Contract;DA.MW.Broker.Common;DA.MW.Broker;DA.MW.Broker.Rabbit;DA.MW.Broker.Rabbit.Helper;RabbitMQ.Client;NLog;Newtonsoft.Json;System.Threading.Tasks.Dataflow" />
+    </ItemGroup>
     <Copy SourceFiles="@(BrokerTransportDependency->'$(TargetDir)%(Identity).dll')" DestinationFolder="$(BrokerDeployDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>
