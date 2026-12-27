@@ -1,0 +1,972 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>DA.MW.Broker.Common</name>
+    </assembly>
+    <members>
+        <member name="T:DA.MW.Broker.Common.Configuration.ConfigurationLoader">
+            <summary>
+            Load the broker configuration object from the Configuration Params.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Configuration.ConfigurationLoader.Load(DA.MW.Broker.Common.Entities.ConfigurationParams)">
+            <summary>
+            This function will load the App broker configuration from the object
+            </summary>
+            <returns>Configuration with some extra informations</returns>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.AcknowledgmentType">
+            <summary>
+            Types of acknowledgment supported
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.AcknowledgmentType.Ignore">
+            <summary>
+            ignore, the library will decide what to do
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.AcknowledgmentType.Ack">
+            <summary>
+            ack the message
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.AcknowledgmentType.Nack">
+            <summary>
+            nack the message
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.AppEnvironment">
+            <summary>
+            Static class containing global information
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.BrokerType">
+            <summary>
+            The used broker type.
+            </summary>
+            <value>The used broker type.</value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.ServiceName">
+            <summary>
+            The name of the service, how it appears in the ServiceManager to TaskManager list.
+            </summary>
+            <value>
+            The name of the service.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.MachineName">
+            <summary>
+            The name of the machine where the service or task is running.
+            </summary>
+            <value>
+            The name of the machine.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.UserName">
+            <summary>
+            The name of the user logged in the machine where the service or task is running.
+            </summary>
+            <value>
+            The name of the user.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.ProcessId">
+            <summary>
+            The process identifier.
+            </summary>
+            <value>
+            The process identifier.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.Host">
+            <summary>
+            The host where the RabbitMQ server is.
+            </summary>
+            <value>
+            The host.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.Port">
+            <summary>
+            The port opened by the RabbitMQ server.
+            </summary>
+            <value>
+            The port.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.Domain">
+            <summary>
+            The domain used for the subscription to Middleware.
+            </summary>
+            <value>
+            The domain.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.AreaId">
+            <summary>
+            The process area identifier, used for Middleware and process control.
+            </summary>
+            <value>
+            The area identifier.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.StationCode">
+            <summary>
+            The process station code, used for Middleware and process control.
+            </summary>
+            <value>
+            The station code.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.ExchangeName">
+            <summary>
+            The name of the used exchange in RabbitMQ.
+            </summary>
+            <value>
+            The name of the exchange.
+            </value>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.SingleConnectionAttempt">
+            <summary>
+            The value indicating whether to continue connection reattempt (false) or to raise an exception if the first connection attempt fails (true).
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.DiscardMyOwnMessages">
+            <summary>
+            The value indicating whether this instance will receive a message sent by itself. Default is No, but allow to override.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.RabbitUserName">
+             <summary>
+            The username to be used to connect to rabbitMQ
+             </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.RabbitUserPass">
+            <summary>
+            Gets or sets a value for the user password to be used to connect to rabbitMQ
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.UsePlatformProtocol">
+            <summary>
+            Gets or sets a value to use the Platform protocol for Rabbit header
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.VirtualHost">
+            <summary>
+            Gets or sets a value for the Virtual Host to be used when connecting to rabbtiMQ
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.AppEnvironment.InstanceName">
+            <summary>
+            An arbitrary name to the instance to be used in logging.
+            </summary>
+            <value>
+            The name of the instance.
+            </value>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.BrokerType">
+            <summary>
+            Valid Messaging Clients attached to this Broker Client
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.BrokerType.Undefined">
+            <summary>
+            Undefined message broker type, not to be used
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.BrokerType.RabbitMQ">
+            <summary>
+            The RabbitMQ Message Broker
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.BrokerType.DCADispatcher">
+            <summary>
+            The DCADispatcher Message Broker
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.ConfigurationParams">
+            <summary>
+            This class is used by the App to load the configuration of the broker Client
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.BrokerType">
+            <summary>
+            The type of the broker to use.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.Host">
+            <summary>
+            The host (name or address) where the messaging broker server is.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.Port">
+            <summary>
+            The port opened by the messaging broker server.
+            If undefined it will be set by the broker type choice
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.Domain">
+            <summary>
+            The domain used for the subscription to the messaging broker.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.AreaId">
+            <summary>
+            The process area identifier, used for Middleware and process control.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.StationCode">
+            <summary>
+            The process station code, used for Middleware and process control.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.ServiceName">
+            <summary>
+            The name of the service or process that is going to connect to the messaging broker server.
+            AS it appears in the Service or Task Manager
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.ExchangeName">
+            <summary>
+            The name of the exchange in the RabbitMQ messaging broker.
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.SingleConnectionAttempt">
+            <summary>
+            Whether to raise an exception if the first connection attempt fails (true) or to keep trying to connect (false).
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.RabbitUserName">
+            <summary>
+            The username to be used to connect to RabbitMQ
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.RabbitUserPass">
+            <summary>
+            The user password to be used to connect to RabbitMQ
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.DiscardMyOwnMessages">
+            <summary>
+            Whether this instance will discard a received message if it was sent by itself.
+            Its value (default is true) is valid only for RabbitMQ as this is the DCADispatcher behavior 
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.UsePlatformProtocol">
+            <summary>
+            Wheter this instance will use the Platform protocol to manage the message header
+            Its value (default is false) is valid only for RabbitMQ
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.VirtualHost">
+            <summary>
+            Gets or sets a value for the Virtual Host to be used when connecting to RabbitMQ
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Entities.ConfigurationParams.InstanceName">
+            <summary>
+            This instance arbitrary name used for logging
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.ConnectionInfo">
+            <summary>
+            This is the Connection Info data that you can use if needed.
+            This has all the Connection Info properties
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.HostName">
+            <summary>The host name</summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.PortNumber">
+            <summary>The port number</summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.DomainName">
+            <summary>The domain name</summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.AreaId">
+            <summary>The area identifier</summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.StationCode">
+            <summary>The station code</summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.SubscribedGroup">
+            <summary>The subscribed group</summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.ConnectionInfo.Status">
+            <summary>The status</summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants">
+            <summary>
+            Class containing several constant values.
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.Common">
+            <summary>
+            Common middleware management, valid for all the broker types
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.Common.Connection">
+            <summary>
+            Connection values
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Undefined">
+             <summary>
+            "Undefined" values
+             </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Undefined.BrokerType">
+            <summary>
+            The undefined value for broker type.
+            </summary>
+            <value>The type of the broker.</value>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Undefined.Port">
+            <summary>
+            The undefined value for connection port
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Defaults">
+            <summary>
+            Default values
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Defaults.Host">
+            <summary>
+            The host (name or address) where the broker server is located
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Defaults.Domain">
+            <summary>
+            The domain for the message subscription
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Defaults.AreaId">
+            <summary>
+            The area identifier for the message subscription
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Defaults.StationCode">
+            <summary>
+            The station code for the message subscription
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.Common.Connection.Defaults.SingleConnectionAttempt">
+            <summary>
+            Whether to raise an exception if the first connection attempt fails (true) or to keep trying to connect (false).
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.DCADispatcher">
+            <summary>
+            DCADispatcher broker management
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.DCADispatcher.Connection">
+            <summary>
+            Default connection values
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.DCADispatcher.Connection.Defaults">
+            <summary>
+            Default values
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.DCADispatcher.Connection.Defaults.Port">
+            <summary>
+            The port opened by the DCADispatcher broker server for listening to the connection requests
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ">
+            <summary>
+            RabbitMQ broker management
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Monitor">
+            <summary>
+            Connection monitor values.
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Monitor.Defaults">
+            <summary>
+            Default values
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Monitor.Defaults.Port">
+            <summary>
+            The port opened by the RabbitMQ broker server for listening to the connection monitor requests
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection">
+            <summary>
+            Connection values
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults">
+            <summary>
+            Default values
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults.Port">
+            <summary>
+            The port opened by the RabbitMQ broker server for listening to the connection requests
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults.Username">
+            <summary>
+            The default username to be used to connect to RabbitMQ
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults.Password">
+            <summary>
+            The default password to be used to connect to RabbitMQ
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults.DiscardMyOwnMessages">
+            <summary>
+            Whether this instance will discard a received message if it was sent by itself.
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults.VirtualHost">
+            <summary>
+            The default value for the Virtual Host to be used when connecting to RabbitMQ
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Connection.Defaults.UsePlatformProtocol">
+            <summary>
+            The default value to whether use the platform protocol as the low level communication protocol
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange">
+            <summary>
+            Default Exchange values.
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange.Defaults">
+            <summary>
+            Default values
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange.Defaults.Name">
+            <summary>
+            The default RabbitMQ exchange name
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange.Defaults.Type">
+            <summary>
+            The default RabbitMQ exchange type
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange.Defaults.IsDurable">
+            <summary>
+            Whether the exchange should survive to the server restart (true) or not (false) 
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange.Defaults.IsToBeAutoDeleted">
+            <summary>
+            Whether the server should delete the exchange when it is no longer in use (true) or not (false) 
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Exchange.Defaults.PublicationQueueSize">
+            <summary>
+            The max size of the publication queue. When this value is reached no more messages to publish are accepted 
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Queue">
+            <summary>
+            Default Queue values.
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Queue.Defaults">
+            <summary>
+            Default values
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Queue.Defaults.PrefetchCount">
+            <summary>
+            The maximum number of not acknowledged yet messages received by the RabbitMQ broker server. 
+            Once this number is reached no more messages are received until some in the "waiting list" are acknowledged
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.RabbitMQ.Queue.Defaults.ReceptionQueueSize">
+            <summary>
+            The reception queue size
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.Constants.PlatformProtocol">
+            <summary>
+            MWx to/from Platform protocol headers fields mapping
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.Constants.PlatformProtocol.HeaderPrefix">
+            <summary>
+            The field prefix used in the platform protocol
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Entities.SendingResult">
+            <summary>
+            Types of possible result from a sending operation
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.SendingResult.Sent">
+            <summary>
+            the message has been sent
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.SendingResult.Queued">
+            <summary>
+            the message has been stored in an internal queue and will be sent
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Entities.SendingResult.NotQueued">
+            <summary>
+            the message has not been sent and has not been stored because the queue is full
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.IBrokerMessage">
+            <summary>
+            Interface that defines a generic broker message
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessage.Header">
+            <summary>
+            Header of Danieli messaging protocol
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessage.Body">
+            <summary>
+            Buffer that contains the message information
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.IBrokerMessageAck">
+            <summary>
+            Interface that defines a generic broker message ack
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessageAck.Acknowledgment">
+            <summary>
+            Gets the acknowledgment to execute
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.IBrokerMessageExt">
+            <summary>
+            Interface that defines a generic broker message Extra Fields
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessageExt.QueueName">
+            <summary>
+            Queue that received the message
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessageExt.ChannelNumber">
+            <summary>
+            Number of the channel where the ack should be done
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessageExt.DeliveryTag">
+            <summary>
+            This is the delivery tag of the message 
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.IBrokerMessageExt.RoutingKey">
+            <summary>
+            Gets the routing key.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.IBrokerMessageExt.CreateMessageAck(DA.MW.Broker.Common.Entities.AcknowledgmentType)">
+            <summary>
+            Creates the message ack.
+            </summary>
+            <param name="acknowledgment">The acknowledgment.</param>
+            <returns></returns>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.ConnectionStatuses">
+            <summary>
+            List of possible connection statuses
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.ConnectionStatuses.Undefined">
+            <summary>
+            Not a valid status
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.ConnectionStatuses.NotConnected">
+            <summary>
+            Not connected (yet or after a disconnection)
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.ConnectionStatuses.Connecting">
+            <summary>
+            The connection is lost, or never got, but the system keeps trying to connect
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.ConnectionStatuses.Connected">
+            <summary>
+            Connection established
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.IMW5MsgHeader">
+            <summary>
+            
+            </summary>
+            <seealso cref="T:DA.MW.Broker.Common.Protocol.IMWMsgHeader" />
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.IMW6MsgHeader">
+            <summary>
+            
+            </summary>
+            <seealso cref="T:DA.MW.Broker.Common.Protocol.IMW5MsgHeader" />
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.IMW7MsgHeader">
+            <summary>
+            
+            </summary>
+            <seealso cref="T:DA.MW.Broker.Common.Protocol.IMWMsgHeader" />
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.IMW8MsgHeader">
+            <summary>
+            
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.IMWMsgHeader">
+            <summary>
+            
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.IMWMsgHeaderLegacy">
+            <summary>
+            
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Protocol.IMWMsgHeaderLegacy.DataSize">
+            <summary>
+            Gets the size of the data.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.IMWMsgHeaderLegacy.Data">
+            <summary>
+            This instance data.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.IMWMsgHeaderLegacy.SetData(System.Byte[],System.Int32)">
+            <summary>
+            Sets the data.
+            </summary>
+            <param name="Data">The data.</param>
+            <param name="offset">The offset.</param>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MW5MsgHeader">
+            <summary>
+            This is the Message Header data Version 5 that you can use if needed.
+            This has all the Header Information properties
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW5MsgHeader.#ctor">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MW5MsgHeader"/> class.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW5MsgHeader.#ctor(System.Byte[])">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MW5MsgHeader"/> class.
+            </summary>
+            <param name="data">The data.</param>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Protocol.MW5MsgHeader.DataSize">
+            <summary>
+            Gets the size of the data.
+            </summary>
+            <value>
+            The size of the data.
+            </value>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW5MsgHeader.Data">
+            <summary>
+            This instance data.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW5MsgHeader.SetData(System.Byte[],System.Int32)">
+            <summary>
+            Sets the data.
+            </summary>
+            <param name="Data">The data.</param>
+            <param name="offset">The offset.</param>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MW6MsgHeader">
+            <summary>
+            This is the Message Header data Version 6 that you can use if needed.
+            This has all the Header Information properties
+            </summary>
+            <seealso cref="T:DA.MW.Broker.Common.Protocol.MW5MsgHeader" />
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MW7MsgHeader">
+            <summary>
+            This is the Message Header data Version 7 that you can use if needed.
+            This has all the Header Information properties
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW7MsgHeader.#ctor">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MW7MsgHeader" /> class.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW7MsgHeader.#ctor(System.Byte[])">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MW7MsgHeader"/> class.
+            </summary>
+            <param name="data">The data.</param>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Protocol.MW7MsgHeader.DataSize">
+            <summary>
+            Gets the size of the data.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW7MsgHeader.Data">
+            <summary>
+            This instance data.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW7MsgHeader.SetData(System.Byte[],System.Int32)">
+            <summary>
+            Sets the data.
+            </summary>
+            <param name="Data">The data.</param>
+            <param name="offset">The offset.</param>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MW8MsgHeader">
+            <summary>
+            This is the Message Header data Version 8 that you can use if needed.
+            This has all the Header Information properties
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MW8MsgHeader.#ctor">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MW8MsgHeader" /> class.
+            </summary>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MWCodeString">
+            <summary>
+            Used with MsgHeader
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.getValue">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.Size">
+            <summary>
+            Sizes this instance.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MWCodeString"/> class.
+            </summary>
+            <param name="value">The value.</param>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.ToString">
+            <summary>
+            Converts to string.
+            </summary>
+            <returns>
+            A <see cref="T:System.String" /> that represents this instance.
+            </returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.op_Implicit(System.String)~DA.MW.Broker.Common.Protocol.MWCodeString">
+            <summary>
+            Performs an implicit conversion from <see cref="T:System.String"/> to <see cref="T:DA.MW.Broker.Common.Protocol.MWCodeString"/>.
+            </summary>
+            <param name="value">The value.</param>
+            <returns>
+            The result of the conversion.
+            </returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.op_Implicit(DA.MW.Broker.Common.Protocol.MWCodeString)~System.String">
+            <summary>
+            Performs an implicit conversion from <see cref="T:DA.MW.Broker.Common.Protocol.MWCodeString"/> to <see cref="T:System.String"/>.
+            </summary>
+            <param name="DspStrValue">The DSP string value.</param>
+            <returns>
+            The result of the conversion.
+            </returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.Data">
+            <summary>
+            This instance data.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWCodeString.SetData(System.Byte[],System.Int32)">
+            <summary>
+            Sets the data.
+            </summary>
+            <param name="Data">The data.</param>
+            <param name="offset">The offset.</param>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory">
+            <summary>
+            
+            </summary>
+        </member>
+        <member name="P:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.UsePlatformProtocol">
+            <summary>
+            Value set if is to use the Platform protocol
+            <c>true</c> the DA Header is passed through the rabbit IBasicProperties.Headers dictionary
+            <c>false</c> the DA Header is passed through the rabbit Body
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.#ctor(System.Boolean,NLog.Logger)">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory"/> class.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.SetAndValidateMsgHeader``1">
+            <summary>
+            Validates and then Saves the MSG header version.
+            </summary>
+            <typeparam name="T">IMWMsgHeader</typeparam>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.CreateMsgHeader">
+            <summary>
+            Creates the current MSG header version.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.CreateDefaultMsgHeader(DA.MW.Broker.Common.Entities.AppEnvironment)">
+            <summary>
+            Creates the default MSG header.
+            </summary>
+            <param name="appEnvironment">The application environment.</param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.LoadDefaultMsgHeader(DA.MW.Broker.Common.Protocol.IMWMsgHeader,DA.MW.Broker.Common.Entities.AppEnvironment)">
+            <summary>
+            Loads the default values from AppEnvironment into MSG header.
+            </summary>
+            <param name="appEnvironment">The application environment.</param>
+            <param name="iMWMsgHeader">The i mw MSG header.</param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.CreateMsgHeaderFromType(System.Type,System.Boolean)">
+            <summary>
+            Creates the type of the MSG header from.
+            </summary>
+            <param name="type">The type.</param>
+            <param name="updateVersion">if set to <c>true</c> [update version].</param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.CreateMessageData(DA.MW.Broker.Common.Protocol.IMWMsgHeader,System.Byte[])">
+            <summary>
+            Converts a DA MWHeader and message body into a compatible version able to communicate with Q3Platform infrastructure
+            </summary>
+            <param name="header"></param>
+            <param name="body"></param>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWMsgHeaderFactory.CreateMsgHeader(System.Collections.Generic.IDictionary{System.String,System.Object},System.Byte[])">
+            <summary>
+            Converts a Q3Platform message to a DA MWHeader + body version compatible with DA infrastructure
+            </summary>
+            <param name="headers"></param>
+            <param name="bytes"></param>
+            <returns></returns>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.MWString">
+            <summary>
+            Used with MsgHeader
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.GetValue">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.Size">
+            <summary>
+            Sizes this instance.
+            </summary>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the <see cref="T:DA.MW.Broker.Common.Protocol.MWString"/> class.
+            </summary>
+            <param name="value">The value.</param>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.ToString">
+            <summary>
+            Converts to string.
+            </summary>
+            <returns>
+            A <see cref="T:System.String" /> that represents this instance.
+            </returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.op_Implicit(System.String)~DA.MW.Broker.Common.Protocol.MWString">
+            <summary>
+            Performs an implicit conversion from <see cref="T:System.String"/> to <see cref="T:DA.MW.Broker.Common.Protocol.MWString"/>.
+            </summary>
+            <param name="value">The value.</param>
+            <returns>
+            The result of the conversion.
+            </returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.op_Implicit(DA.MW.Broker.Common.Protocol.MWString)~System.String">
+            <summary>
+            Performs an implicit conversion from <see cref="T:DA.MW.Broker.Common.Protocol.MWString"/> to <see cref="T:System.String"/>.
+            </summary>
+            <param name="DspStrValue">The DSP string value.</param>
+            <returns>
+            The result of the conversion.
+            </returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.Data">
+            <summary>
+            This instance data.
+            </summary>
+            <returns></returns>
+        </member>
+        <member name="M:DA.MW.Broker.Common.Protocol.MWString.SetData(System.Byte[],System.Int32)">
+            <summary>
+            Sets the data.
+            </summary>
+            <param name="Data">The data.</param>
+            <param name="offset">The offset.</param>
+        </member>
+        <member name="T:DA.MW.Broker.Common.Protocol.PlcOperation">
+            <summary>
+            Enum containing the different kinds of operations that can be requested to DPI.
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.PlcOperation.Undefined">
+            <summary>
+            Not defined
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.PlcOperation.SynchroFetch">
+            <summary>
+            Automatic fetch, time based
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.PlcOperation.Fetch">
+            <summary>
+            Fetch on demand
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.PlcOperation.Send">
+            <summary>
+            Send on demand
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.PlcOperation.SafeSend">
+            <summary>
+            Send on demand, with safe management of trigger value
+            </summary>
+        </member>
+        <member name="F:DA.MW.Broker.Common.Protocol.PlcOperation.Internal">
+            <summary>
+            For L2-L2 messages
+            </summary>
+        </member>
+    </members>
+</doc>

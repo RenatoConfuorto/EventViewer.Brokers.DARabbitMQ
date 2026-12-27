@@ -1,0 +1,314 @@
+<UserControl x:Class="EventViewer.Views.DARabbitMQ.ViewsMvvm.MissingDefinitionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Markup="clr-namespace:EventViewer.Library.Markup;assembly=EventViewer.Library"
+             mc:Ignorable="d"
+             d:Background="White"
+             d:DesignWidth="1000">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <Markup:DesignTimeResourceDictionary Source="/EventViewer.Library;component/ResourceDictionaries/Colors/CommonColors_Light.xaml"/>
+                <Markup:DesignTimeResourceDictionary Source="/EventViewer.Library;component/ResourceDictionaries/ResourceDictionary.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="GridStyle" TargetType="DataGrid">
+                <Setter Property="AutoGenerateColumns" Value="False"/>
+                <Setter Property="CanUserAddRows" Value="False"/>
+                <Setter Property="CanUserDeleteRows" Value="False"/>
+                <Setter Property="CanUserReorderColumns" Value="False"/>
+                <Setter Property="SelectionMode" Value="Single"/>
+                <Setter Property="SelectionUnit" Value="FullRow"/>
+                <Setter Property="HeadersVisibility" Value="Column"/>
+                <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+                <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DataBorderSubtleBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource DataBackgroundBrush}"/>
+                <Setter Property="RowBackground" Value="Transparent"/>
+                <Setter Property="Foreground" Value="{DynamicResource DataTextPrimaryBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource DataBorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="FontFamily" Value="{StaticResource FontFamilyUI}"/>
+                <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
+                <Setter Property="EnableRowVirtualization" Value="True"/>
+                <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+                <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+            </Style>
+            <Style TargetType="DataGridColumnHeader">
+                <Setter Property="Background" Value="{DynamicResource DataSurfaceAltBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource DataTextSecondaryBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource DataBorderBrush}"/>
+                <Setter Property="BorderThickness" Value="0 0 1 1"/>
+                <Setter Property="Padding" Value="6 4"/>
+            </Style>
+            <Style TargetType="DataGridCell">
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="4 2"/>
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource DataSelectedBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource DataTextPrimaryBrush}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource DataSelectedBrush}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="CellTextStyle" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="4 2"/>
+                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            </Style>
+            <Style x:Key="CellTextBoxStyle" TargetType="TextBox">
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="Margin" Value="1"/>
+                <Setter Property="Padding" Value="2 1"/>
+                <Setter Property="Foreground" Value="{DynamicResource DataTextPrimaryBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource DataBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource DataBorderSubtleBrush}"/>
+            </Style>
+            <Style x:Key="NoteTextStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource FontFamilyUI}"/>
+                <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
+                <Setter Property="Foreground" Value="{DynamicResource DataTextSecondaryBrush}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style x:Key="MissingRowStyle" TargetType="DataGridRow">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsDuplicateStruct}" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource WarningSurfaceBrush}"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsInformational}" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource DataTextSecondaryBrush}"/>
+                        <Setter Property="FontStyle" Value="Italic"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource Dialog_RootStyle}" Width="1040" Height="720">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!--#region HEADER -->
+            <Border Grid.Row="0" Style="{StaticResource Dialog_HeaderStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Dialog_TitleStyle}" Text="Missing definitions"/>
+                    <TextBlock Style="{StaticResource Dialog_SubtitleStyle}" TextWrapping="Wrap"
+                               Text="Some elements used by the headers are not defined, or a struct is defined more than once. Add files or folders, define the constants and types by hand, then analyse again; or continue: incomplete structs are not generated and their events arrive as RawMessage."/>
+                </StackPanel>
+            </Border>
+            <!--#endregion-->
+
+            <!--#region BODY -->
+            <Grid Grid.Row="1" Margin="16 12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource Config_GroupCardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0 0 0 8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center" Style="{StaticResource NoteTextStyle}">
+                                <Run Text="Unresolved elements:" FontWeight="SemiBold"/>
+                                <Run Text="{Binding SummaryText, Mode=OneWay}"/>
+                                <Run Text="Informational rows (in italics) do not prevent any generation."/>
+                            </TextBlock>
+                            <Button Grid.Column="1" Content="Define selected" MinWidth="110"
+                                    Style="{StaticResource Config_SecondaryButtonStyle}"
+                                    Command="{Binding DefineSelectedCommand}"
+                                    ToolTip="Adds a manual definition for the selected type or constant"/>
+                        </Grid>
+                        <DataGrid Grid.Row="1" Style="{StaticResource GridStyle}" IsReadOnly="True"
+                                  RowStyle="{StaticResource MissingRowStyle}"
+                                  ItemsSource="{Binding Items}"
+                                  SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Category" Width="80" Binding="{Binding Category, Mode=OneWay}"/>
+                                <DataGridTextColumn Header="Kind" Width="110" Binding="{Binding Kind, Mode=OneWay}"/>
+                                <DataGridTextColumn Header="Name" Width="170" Binding="{Binding Name, Mode=OneWay}"/>
+                                <DataGridTemplateColumn Header="Used in" Width="200">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellTextStyle}" Text="{Binding UsedIn}"
+                                                       ToolTip="{Binding UsedInToolTip}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Effect (events not generated)" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellTextStyle}" Text="{Binding Effect}"
+                                                       ToolTip="{Binding Effect}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Details" Width="*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource CellTextStyle}" Text="{Binding Details}"
+                                                       ToolTip="{Binding Details}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!--#region MANUAL DEFINITIONS -->
+                    <Border Grid.Column="0" Style="{StaticResource Config_GroupCardStyle}" Margin="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0 0 0 8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource Config_GroupHeaderStyle}" Margin="0"
+                                           VerticalAlignment="Center"
+                                           Text="Manual definitions" ToolTip="Type = base type and optional length (e.g. ALPHA = char, 32); constant = integer value"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Content="Add type" Margin="0 0 6 0"
+                                            Style="{StaticResource Config_SecondaryButtonStyle}"
+                                            Command="{Binding AddTypeCommand}"/>
+                                    <Button Content="Add constant" Margin="0 0 6 0"
+                                            Style="{StaticResource Config_SecondaryButtonStyle}"
+                                            Command="{Binding AddConstantCommand}"/>
+                                    <Button Content="Remove"
+                                            Style="{StaticResource Config_SecondaryButtonStyle}"
+                                            Command="{Binding RemoveDefinitionCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                            <DataGrid Grid.Row="1" Height="170" Style="{StaticResource GridStyle}"
+                                      ItemsSource="{Binding ManualDefinitions}"
+                                      SelectedItem="{Binding SelectedDefinition, Mode=TwoWay}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Kind" Width="100">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox Margin="1" SelectedItem="{Binding Kind, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          ItemsSource="{Binding DataContext.DefinitionKinds, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Name" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Style="{StaticResource CellTextBoxStyle}"
+                                                         Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Base type" Width="140">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Style="{StaticResource CellTextBoxStyle}" IsEnabled="{Binding IsType}"
+                                                         Text="{Binding BaseType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         ToolTip="Any C type: char, unsigned char, short, int, long, float, double, WORD, DWORD, BYTE, a typedef..."/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Length" Width="80">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Style="{StaticResource CellTextBoxStyle}" IsEnabled="{Binding IsType}"
+                                                         Text="{Binding LengthText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Value" Width="100">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Style="{StaticResource CellTextBoxStyle}" IsEnabled="{Binding IsConstant}"
+                                                         Text="{Binding ValueText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                    <!--#endregion-->
+
+                    <!--#region ADDED FILES -->
+                    <Border Grid.Column="2" Style="{StaticResource Config_GroupCardStyle}" Margin="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Style="{StaticResource Config_GroupHeaderStyle}" Text="Files or folders to add"/>
+                            <ListBox Grid.Row="1" Height="120"
+                                     Background="{DynamicResource DataBackgroundBrush}"
+                                     BorderBrush="{DynamicResource DataBorderBrush}" BorderThickness="1"
+                                     ItemsSource="{Binding AddedPaths}"
+                                     SelectedItem="{Binding SelectedAddedPath, Mode=TwoWay}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding .}" TextTrimming="CharacterEllipsis" ToolTip="{Binding .}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0 8 0 0">
+                                <Button Content="Add files" Margin="0 0 6 0"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding AddFilesCommand}"/>
+                                <Button Content="Add folder" Margin="0 0 6 0"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding AddFolderCommand}"/>
+                                <Button Content="Remove"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding RemoveAddedPathCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <!--#endregion-->
+                </Grid>
+            </Grid>
+            <!--#endregion-->
+
+            <!--#region FOOTER -->
+            <Border Grid.Row="2" Style="{StaticResource Dialog_FooterStyle}">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Margin="0 0 8 0" MinWidth="90"
+                            Style="{StaticResource Config_SecondaryButtonStyle}"
+                            Command="{Binding CancelCommand}"/>
+                    <Button Content="Continue anyway" Margin="0 0 8 0" MinWidth="120"
+                            Style="{StaticResource Config_SecondaryButtonStyle}"
+                            Command="{Binding ContinueCommand}"
+                            ToolTip="Incomplete structs are not generated: their events arrive as RawMessage"/>
+                    <Button Content="Analyse again" MinWidth="120"
+                            Style="{StaticResource Config_PrimaryButtonStyle}"
+                            Command="{Binding ReanalyzeCommand}"/>
+                </StackPanel>
+            </Border>
+            <!--#endregion-->
+        </Grid>
+    </Border>
+</UserControl>

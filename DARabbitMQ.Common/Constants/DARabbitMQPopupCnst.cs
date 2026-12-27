@@ -2,26 +2,39 @@ namespace DARabbitMQ.Common.Constants
 {
     /// <summary>
     /// Parameter keys of the popups hosted by the DARabbitMQ views module, shared with the broker library
-    /// that opens them.
+    /// that opens them. Parameters are passed as <c>Dictionary&lt;string, object&gt;</c> and contain only
+    /// DARabbitMQ.Common types.
     /// </summary>
     public static class DARabbitMQPopupCnst
     {
-        #region MessagesConfigurationView
         /// <summary>
-        /// Area the configuration belongs to (string).
+        /// Area name (string).
         /// </summary>
-        public const string AREA_PARAM = "Area";
+        public const string AREA_PARAM = "DARabbitMQ_Area";
 
         /// <summary>
-        /// Configuration to show
+        /// Mode of the import popup (<c>ImportPopupMode</c>).
         /// </summary>
-        public const string MESSAGES_PARAM = "Messages";
+        public const string MODE_PARAM = "DARabbitMQ_Mode";
 
         /// <summary>
-        /// True when confirming the view must also persist the configuration (bool). Only the
-        /// connection flow stores it: a runtime change must not overwrite the saved configuration.
+        /// Import session (<c>ImportSession</c>).
         /// </summary>
-        public const string SAVE_CONFIGURATION_PARAM = "SaveConfiguration";
-        #endregion
+        public const string SESSION_PARAM = "DARabbitMQ_Session";
+
+        /// <summary>
+        /// Result of the header analysis (<c>AnalysisResult</c>).
+        /// </summary>
+        public const string ANALYSIS_PARAM = "DARabbitMQ_Analysis";
+
+        /// <summary>
+        /// Generation plan (<c>GenerationPlan</c>).
+        /// </summary>
+        public const string PLAN_PARAM = "DARabbitMQ_Plan";
+
+        /// <summary>
+        /// Outcome of the generation (<c>GenerationOutcome</c>).
+        /// </summary>
+        public const string OUTCOME_PARAM = "DARabbitMQ_Outcome";
     }
 }

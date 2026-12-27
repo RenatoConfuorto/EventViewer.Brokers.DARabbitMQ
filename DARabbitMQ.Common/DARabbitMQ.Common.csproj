@@ -34,12 +34,79 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
+    <Reference Include="System.Core" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Constants\DARabbitMQCnst.cs" />
+    <Compile Include="Constants\GeneratedAssemblyCnst.cs" />
     <Compile Include="Constants\DARabbitMQPopupCnst.cs" />
     <Compile Include="Constants\DARabbitMQViewNames.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <!-- Sources of the Analysis folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Analysis">
+    <Compile Include="Definitions\Analysis\AnalysisDiagnostic.cs" />
+    <Compile Include="Definitions\Analysis\AnalysisRequest.cs" />
+    <Compile Include="Definitions\Analysis\AnalysisResult.cs" />
+    <Compile Include="Definitions\Analysis\CodeLinkOrigin.cs" />
+    <Compile Include="Definitions\Analysis\DiagnosticSeverity.cs" />
+    <Compile Include="Definitions\Analysis\EventDefine.cs" />
+    <Compile Include="Definitions\Analysis\FieldPrimitiveKind.cs" />
+    <Compile Include="Definitions\Analysis\MissingDefinition.cs" />
+    <Compile Include="Definitions\Analysis\MissingDefinitionKind.cs" />
+    <Compile Include="Definitions\Analysis\PackCandidate.cs" />
+    <Compile Include="Definitions\Analysis\SourceFileInfo.cs" />
+    <Compile Include="Definitions\Analysis\StructDefinition.cs" />
+    <Compile Include="Definitions\Analysis\StructFieldDefinition.cs" />
+  </ItemGroup>
+  <!-- Sources of the Customizations folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Customizations">
+    <Compile Include="Definitions\Customizations\AreaCustomizations.cs" />
+    <Compile Include="Definitions\Customizations\AreaImportSettings.cs" />
+    <Compile Include="Definitions\Customizations\EventCustomization.cs" />
+    <Compile Include="Definitions\Customizations\ImportSnapshot.cs" />
+    <Compile Include="Definitions\Customizations\ManualDefinition.cs" />
+    <Compile Include="Definitions\Customizations\ManualDefinitionKind.cs" />
+    <Compile Include="Definitions\Customizations\SnapshotEntry.cs" />
+    <Compile Include="Definitions\Customizations\SnapshotEntryKind.cs" />
+  </ItemGroup>
+  <!-- Sources of the Assignment folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Assignment">
+    <Compile Include="Definitions\Assignment\AssignmentModel.cs" />
+    <Compile Include="Definitions\Assignment\EventRow.cs" />
+    <Compile Include="Definitions\Assignment\EventRowStatus.cs" />
+    <Compile Include="Definitions\Assignment\GenerationOutcome.cs" />
+    <Compile Include="Definitions\Assignment\GenerationPlan.cs" />
+    <Compile Include="Definitions\Assignment\Inconsistency.cs" />
+    <Compile Include="Definitions\Assignment\InconsistencyKind.cs" />
+    <Compile Include="Definitions\Assignment\PlannedEvent.cs" />
+    <Compile Include="Definitions\Assignment\RowWarning.cs" />
+    <Compile Include="Definitions\Assignment\RowWarningKind.cs" />
+    <Compile Include="Definitions\Assignment\SkippedEvent.cs" />
+    <Compile Include="Definitions\Assignment\UnassignedStructRow.cs" />
+  </ItemGroup>
+  <!-- Sources of the ImportProtocol folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="ImportProtocol">
+    <Compile Include="Definitions\Import\ImportPopupMode.cs" />
+    <Compile Include="Definitions\Import\ImportSession.cs" />
+    <Compile Include="Definitions\Import\MissingDefinitionsAction.cs" />
+    <Compile Include="Definitions\Import\MissingDefinitionsResult.cs" />
+    <Compile Include="Definitions\Import\MissingDefinitionsPolicy.cs" />
+    <Compile Include="Definitions\Import\PackProposal.cs" />
+    <Compile Include="Definitions\Import\PackProposalBuilder.cs" />
+  </ItemGroup>
+  <!-- Sources of the Merge folder: add <Compile> items only inside this group. -->
+  <ItemGroup Label="Merge">
+    <Compile Include="Definitions\Merge\CustomizationExtractor.cs" />
+    <Compile Include="Definitions\Merge\EventAssignmentMerger.cs" />
+    <Compile Include="Definitions\Merge\EventCodeHelper.cs" />
+    <Compile Include="Definitions\Merge\EventTypeNaming.cs" />
+    <Compile Include="Definitions\Merge\GenerationPlanBuilder.cs" />
+    <Compile Include="Definitions\Merge\InconsistencyDetector.cs" />
+    <Compile Include="Definitions\Merge\OrphanReassigner.cs" />
+    <Compile Include="Definitions\Merge\SnapshotBuilder.cs" />
+    <Compile Include="Definitions\Plc\PlcDefaults.cs" />
+    <Compile Include="Definitions\Plc\PlcEnvelope.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <!-- Debug builds deploy the output into the brokers folder of the application. -->

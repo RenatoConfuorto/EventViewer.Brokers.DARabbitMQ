@@ -1,0 +1,274 @@
+<UserControl x:Class="EventViewer.Views.DARabbitMQ.ViewsMvvm.ImportDefinitionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Markup="clr-namespace:EventViewer.Library.Markup;assembly=EventViewer.Library"
+             mc:Ignorable="d"
+             d:Background="White"
+             d:DesignWidth="720">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <Markup:DesignTimeResourceDictionary Source="/EventViewer.Library;component/ResourceDictionaries/Colors/CommonColors_Light.xaml"/>
+                <Markup:DesignTimeResourceDictionary Source="/EventViewer.Library;component/ResourceDictionaries/ResourceDictionary.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+            <Style x:Key="PathListStyle" TargetType="ListBox">
+                <Setter Property="Background" Value="{DynamicResource DataBackgroundBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource DataBorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                <Setter Property="ItemTemplate">
+                    <Setter.Value>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding .}" TextTrimming="CharacterEllipsis" ToolTip="{Binding .}"/>
+                        </DataTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="NoteTextStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource FontFamilyUI}"/>
+                <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
+                <Setter Property="Foreground" Value="{DynamicResource DataTextSecondaryBrush}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+
+            <Style x:Key="SummaryListStyle" TargetType="ItemsControl">
+                <Setter Property="Margin" Value="8 4 0 8"/>
+                <Setter Property="ItemTemplate">
+                    <Setter.Value>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding .}" TextWrapping="Wrap" Margin="0 1"
+                                       Foreground="{DynamicResource DataTextPrimaryBrush}"/>
+                        </DataTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource Dialog_RootStyle}" Width="720" MaxHeight="760">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!--#region HEADER -->
+            <Border Grid.Row="0" Style="{StaticResource Dialog_HeaderStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Dialog_TitleStyle}">
+                        <Run Text="Import message definitions - area"/>
+                        <Run Text="{Binding Area, Mode=OneWay}"/>
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Dialog_SubtitleStyle}"
+                               Visibility="{Binding IsSetup, Converter={StaticResource BoolToVisibility}}"
+                               Text="Choose the C header files (.h) and, optionally, the .vcxproj files that define the messages."/>
+                    <TextBlock Style="{StaticResource Dialog_SubtitleStyle}"
+                               Visibility="{Binding IsSummary, Converter={StaticResource BoolToVisibility}}"
+                               Text="Result of the generation of the definitions assembly."/>
+                </StackPanel>
+            </Border>
+            <!--#endregion-->
+
+            <!--#region SETUP -->
+            <StackPanel Grid.Row="1" Margin="16 12"
+                        Visibility="{Binding IsSetup, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource Config_GroupCardStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Text="Source files and folders"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ListBox Grid.Column="0" Height="130" Style="{StaticResource PathListStyle}"
+                                     ItemsSource="{Binding SourcePaths}"
+                                     SelectedItem="{Binding SelectedSourcePath, Mode=TwoWay}"/>
+                            <StackPanel Grid.Column="1" Width="120" Margin="12 0 0 0">
+                                <Button Content="Add files" Margin="0 0 0 6"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding AddFilesCommand}"/>
+                                <Button Content="Add folder" Margin="0 0 0 6"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding AddFolderCommand}"/>
+                                <Button Content="Remove"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding RemoveSourceCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Style="{StaticResource NoteTextStyle}" Margin="0 6 0 0"
+                                   Text="Folders: only the .h, .hpp, .cpp and .vcxproj files directly in the folder are read (subfolders are not scanned). #include files are searched in the folder of the including file and in the include folders."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Config_GroupCardStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Text="Include folders"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ListBox Grid.Column="0" Height="70" Style="{StaticResource PathListStyle}"
+                                     ItemsSource="{Binding IncludeDirectories}"
+                                     SelectedItem="{Binding SelectedIncludeDirectory, Mode=TwoWay}"/>
+                            <StackPanel Grid.Column="1" Width="120" Margin="12 0 0 0">
+                                <Button Content="Add folder" Margin="0 0 0 6"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding AddIncludeDirectoryCommand}"/>
+                                <Button Content="Remove"
+                                        Style="{StaticResource Config_SecondaryButtonStyle}"
+                                        Command="{Binding RemoveIncludeDirectoryCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Config_GroupCardStyle}" Margin="0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Text="Options"/>
+                        <Grid Style="{StaticResource Dialog_FieldRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Style="{StaticResource Dialog_FieldLabelStyle}"
+                                       Text="Event code prefixes"/>
+                            <TextBox Grid.Column="1" Style="{StaticResource Config_DataTextBoxStyle}"
+                                     Text="{Binding EventPrefixesText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="#define names with these prefixes (comma separated) are event codes"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource NoteTextStyle}">
+                            <Run Text="Saved Pack:"/>
+                            <Run Text="{Binding SavedPackText, Mode=OneWay}"/>
+                            <Run Text="(chosen in the event assignment). Saved customizations:"/>
+                            <Run Text="{Binding CustomizationsCount, Mode=OneWay}"/>
+                            <Run Text="events,"/>
+                            <Run Text="{Binding ManualDefinitionsCount, Mode=OneWay}"/>
+                            <Run Text="manual definitions."/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <!--#endregion-->
+
+            <!--#region SUMMARY -->
+            <Grid Grid.Row="1" Margin="16 12"
+                  Visibility="{Binding IsSummary, Converter={StaticResource BoolToVisibility}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Padding="12" Margin="0 0 0 10" BorderThickness="1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource DangerSurfaceBrush}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Success}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource SuccessSurfaceBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Text="{Binding ResultTitle}"/>
+                        <TextBlock Text="{Binding ResultText}" TextWrapping="Wrap"
+                                   FontFamily="{StaticResource FontFamilyUI}"
+                                   FontSize="{StaticResource FontSizeBody}"
+                                   Foreground="{DynamicResource DataTextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="480">
+                    <StackPanel>
+                        <Expander IsExpanded="True">
+                            <Expander.Header>
+                                <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Margin="0">
+                                    <Run Text="Errors:"/>
+                                    <Run Text="{Binding Errors.Count, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl Style="{StaticResource SummaryListStyle}" ItemsSource="{Binding Errors}"/>
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Margin="0">
+                                    <Run Text="Generated events:"/>
+                                    <Run Text="{Binding GeneratedEvents.Count, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl Style="{StaticResource SummaryListStyle}" ItemsSource="{Binding GeneratedEvents}"/>
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Margin="0">
+                                    <Run Text="Events received as RawMessage (no struct):"/>
+                                    <Run Text="{Binding RawOnlyEvents.Count, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl Style="{StaticResource SummaryListStyle}" ItemsSource="{Binding RawOnlyEvents}"/>
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Margin="0">
+                                    <Run Text="Skipped events (received as RawMessage):"/>
+                                    <Run Text="{Binding SkippedEvents.Count, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl Style="{StaticResource SummaryListStyle}" ItemsSource="{Binding SkippedEvents}"/>
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Margin="0">
+                                    <Run Text="Unresolved, duplicate and informational definitions:"/>
+                                    <Run Text="{Binding InformationalItems.Count, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl Style="{StaticResource SummaryListStyle}" ItemsSource="{Binding InformationalItems}"/>
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <TextBlock Style="{StaticResource Config_GroupHeaderStyle}" Margin="0">
+                                    <Run Text="Warnings:"/>
+                                    <Run Text="{Binding Warnings.Count, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Expander.Header>
+                            <ItemsControl Style="{StaticResource SummaryListStyle}" ItemsSource="{Binding Warnings}"/>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            <!--#endregion-->
+
+            <!--#region FOOTER -->
+            <Border Grid.Row="2" Style="{StaticResource Dialog_FooterStyle}">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                Visibility="{Binding IsSetup, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="Cancel" Margin="0 0 8 0" MinWidth="90"
+                                Style="{StaticResource Config_SecondaryButtonStyle}"
+                                Command="{Binding CancelCommand}"/>
+                        <Button Content="Analyse" MinWidth="90"
+                                Style="{StaticResource Config_PrimaryButtonStyle}"
+                                Command="{Binding OkCommand}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                Visibility="{Binding IsSummary, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="Close" MinWidth="90"
+                                Style="{StaticResource Config_PrimaryButtonStyle}"
+                                Command="{Binding OkCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <!--#endregion-->
+        </Grid>
+    </Border>
+</UserControl>
